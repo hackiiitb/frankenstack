@@ -1,0 +1,64 @@
+# FrankenStack
+
+A SaaS builder and production-readiness workbench that stitches five developer tools onto one shared `ProjectBlueprint`:
+
+| Organ | What it does |
+| --- | --- |
+| Idea Workbench | Prompt + stack → deterministic blueprint. Presets: InvoiceFlow, CareVault, SupportPilot |
+| 1 · Design Studio | Design tokens, WCAG 2.1 contrast math with auto-fix, live mini-app preview, Tailwind/CSS export |
+| 2 · API Architect | Architecture flow with live health badges, generated App Router routes + Zod + auth/RBAC/rate-limit middleware |
+| 3 · DB Time-Traveler | Schema cards with per-table RLS, SQL DDL + RLS policies, migration dry-run simulator with zero-downtime rewrites |
+| 4 · Security Immune | 8 deterministic checks, Auto-Patch with diff preview, SHA-256 chained audit log with Verify / Simulate Tamper |
+| 5 · DevOps & FinOps | Weighted 0–100 readiness + Go/No-Go brief, Dockerfile, CI, Terraform with budget alarm and idle guard, `.zip` export |
+
+Everything runs in the browser with no API keys, database or external services. The optional BYOK key (header ⚙ BYOK) only adds LLM entity hints to **Stitch Blueprint**, and the app falls back to the deterministic synthesizer if the call fails.
+
+## Run locally (macOS)
+
+Requires Node.js 18.18+ (`node -v`).
+
+```bash
+cd ~/KIRO
+npm install
+npm run dev          # http://localhost:3000
+```
+
+Production build check:
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+npm start            # serves the production build on http://localhost:3000
+```
+
+Engine regression checks (no browser needed):
+
+```bash
+npx tsx scripts/smoke.ts     # presets, scoring, patches, zip contents, audit chain
+npx tsx scripts/syntax.ts    # every generated starter file parses
+```
+
+## Deploy to Vercel
+
+No environment variables are required.
+
+```bash
+npm i -g vercel
+vercel login
+vercel            # preview deployment; accept the detected Next.js settings
+vercel --prod     # production deployment
+```
+
+Or push the folder to GitHub and import it at https://vercel.com/new. The framework preset is detected as Next.js, and the defaults work unchanged.
+
+## Demo script (3 minutes)
+
+1. **Idea Workbench** → InvoiceFlow is loaded at **34/100, NO-GO**.
+2. **Security** → open *Preview diff* on a finding, then **Auto-Patch All** (≈ +40).
+3. **Security** → **Verify Chain** (intact) → **Simulate Tamper** → **Verify Chain** flags the exact entry → **Restore**.
+4. **DB Time-Traveler** → *Add NOT NULL column without default* shows **Downtime Risk** → switch the pending migrations to **Zero-downtime**.
+5. **Design** → **Auto-fix contrast**. **API** → **Enable RBAC**.
+6. **DevOps & FinOps** → enable Budget alarm, Idle-resource guard, Non-root user, and CI typecheck/tests/security → **GO, 100/100** → **Download production starter**.
+
+**Reset Sandbox** in the header restores the starting state.
