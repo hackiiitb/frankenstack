@@ -37,7 +37,11 @@ Engine regression checks (no browser needed):
 ```bash
 npx tsx scripts/smoke.ts     # presets, scoring, patches, zip contents, audit chain
 npx tsx scripts/syntax.ts    # every generated starter file parses
+npx tsx scripts/export-starters.ts /tmp/fs-starters   # write starters to disk (then npm install && npm run build in each)
+npx tsx scripts/export-terraform.ts /tmp/fs-tf         # write main.tf variants (then terraform init -backend=false && terraform validate)
 ```
+
+Every exported starter variant has been verified to pass `tsc`, ESLint (zero warnings), its vitest suite and `next build`. Every generated `main.tf` passes `terraform fmt -check` and `terraform validate`.
 
 ## Deploy to Vercel
 

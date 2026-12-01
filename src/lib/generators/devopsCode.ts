@@ -558,9 +558,9 @@ resource "aws_iam_role_policy" "idle_guard" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Allow"
-      Action   = ["rds:StopDBInstance", "rds:StartDBInstance", "ecs:UpdateService", "ec2:StopInstances", "ec2:StartInstances"]
-      Resource = "*"
+      Effect    = "Allow"
+      Action    = ["rds:StopDBInstance", "rds:StartDBInstance", "ecs:UpdateService", "ec2:StopInstances", "ec2:StartInstances"]
+      Resource  = "*"
       Condition = { StringEquals = { "aws:ResourceTag/Environment" = "staging" } }
     }]
   })
