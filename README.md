@@ -70,6 +70,8 @@ The visual system is documented in [DESIGN.md](DESIGN.md).
 
 ## Deploy to Vercel
 
+Pushes to `main` on GitHub (hackiiitb/frankenstack) deploy to production automatically. The CLI steps below also work.
+
 No environment variables are required.
 
 ```bash
