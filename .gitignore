@@ -12,3 +12,7 @@ next-env.d.ts
 npm-debug.log*
 .vercel
 .env*
+
+# Demo recordings (upload to YouTube instead)
+demo/*.webm
+demo/*.mp4

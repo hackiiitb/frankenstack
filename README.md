@@ -1,5 +1,50 @@
 # FrankenStack
 
+**Kiroween 2026 · Frankenstein category.** Five developer tools stitched onto one living blueprint,
+plus an analyzer your AI agent can call over MCP.
+
+- **Live app (no login, no key):** https://frankenstack-phi.vercel.app
+- **MCP server:** `https://frankenstack-phi.vercel.app/api/mcp`
+- **License:** MIT
+
+## Try it in 90 seconds
+
+1. Open the app. InvoiceFlow loads at **34/100, NO-GO**.
+2. **Security Immune** → *Preview diff* on any finding → **Auto-Patch All**. Watch the sidebar flash every organ the fix reached.
+3. Same page → **Verify Chain** → **Simulate Tamper** → **Verify Chain**: it names the exact tampered entry.
+4. **DB Time-Traveler** → *Add NOT NULL column without default* (Downtime Risk) → switch pending migrations to **Zero-downtime**.
+5. **DevOps & FinOps** → turn on the budget alarm, idle guard and CI checks → **GO, 100/100** → **Download production starter**.
+6. **Analyze existing app** → *Try a deliberately vulnerable repo* → **Analyze app**.
+
+## Accuracy
+
+| Tool | Seeded bugs found (cr0hn/vulnerable-node `sast/seeds`) | False alarms |
+| --- | --- | --- |
+| FrankenStack | 12 / 12 | 0 |
+| semgrep 1.176.1 (`p/default`) | 10 / 12 | 1 |
+| njsscan 1.0.0 | 6 / 12 | 1 |
+
+Held out (the same project's shop code, never tuned on): 11 of 12 documented vulnerabilities have a finding in their file. Reproduce: `npx tsx scripts/benchmark.ts`.
+
+## How Kiro is used
+
+| Feature | Where | What it does |
+| --- | --- | --- |
+| Specs | `.kiro/specs/stitched-blueprint`, `.kiro/specs/existing-app-analyzer` | EARS requirements, design, task lists |
+| Steering | `.kiro/steering/` | Product rules and definition of done (always); design system for UI files; rule-writing standards for analyzer files |
+| Hooks | `.kiro/hooks/frankenstack-guards.json` | Self-audit of each file the agent edits, benchmark on rule edits, tests on engine edits, design review on UI edits, typecheck + lint before the agent stops |
+| MCP | `/api/mcp` | FrankenStack is an MCP server your agent calls |
+| Powers | `power/frankenstack/` | Install from this repo URL: Powers panel → Add Custom Power → Import from repository URL |
+
+To use the MCP server in this workspace, create `.kiro/settings/mcp.json`:
+
+```json
+{ "mcpServers": { "frankenstack": { "url": "https://frankenstack-phi.vercel.app/api/mcp", "autoApprove": ["analyze_repository", "analyze_website", "analyze_saas"] } } }
+```
+
+---
+
+
 A SaaS builder and production-readiness workbench that stitches five developer tools onto one shared `ProjectBlueprint`:
 
 | Organ | What it does |
