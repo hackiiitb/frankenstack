@@ -1,5 +1,10 @@
 // Shared helpers for the browser suites. Uses the locally installed Chrome.
+import fs from "node:fs";
 import puppeteer from "puppeteer-core";
+
+// Every suite may save screenshots here; create it once so fresh CI machines work.
+export const SHOTS = "/tmp/frankenstack-shots";
+fs.mkdirSync(SHOTS, { recursive: true });
 
 export const BASE = process.env.E2E_URL ?? "http://localhost:3123/";
 export const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
