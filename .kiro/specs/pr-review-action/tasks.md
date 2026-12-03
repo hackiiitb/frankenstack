@@ -9,7 +9,7 @@
   - Find the marker comment through the GitHub REST API and update it, else create it; warn on permission errors
   - _Requirements: 1.3, 3.1_
 
-- [ ] 3. Composite action
+- [x] 3. Composite action
   - `action.yml` with inputs, node setup, dependency install in the action path, changed-file list, gate exit code
   - _Requirements: 1.1, 1.2_
 

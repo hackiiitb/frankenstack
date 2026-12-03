@@ -1,0 +1,62 @@
+name: FrankenStack PR Review
+description: Production-readiness review on every pull request. Analyzes the checkout locally and comments the findings in changed files.
+author: hackiiitb
+branding:
+  icon: shield
+  color: orange
+
+inputs:
+  changed-only:
+    description: Report only findings in files the pull request changes.
+    default: "true"
+  fail-on:
+    description: Fail the check at this severity or above (critical, high, medium, low, never).
+    default: critical
+  check-dependencies:
+    description: Include the OSV.dev vulnerable-package check.
+    default: "true"
+  comment:
+    description: Post or update one sticky comment on the pull request.
+    default: "true"
+  github-token:
+    description: Token used only to post the comment.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Install FrankenStack
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --no-audit --no-fund --loglevel=error
+    - name: List changed files
+      if: github.event_name == 'pull_request' && inputs.changed-only == 'true'
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        git fetch --no-tags --depth=200 origin "$BASE_SHA" "$HEAD_SHA" 2>/dev/null || true
+        git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/frankenstack-changed.txt"
+        echo "Changed files: $(wc -l < "$RUNNER_TEMP/frankenstack-changed.txt")"
+    - name: Review
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        FS_GITHUB_TOKEN: ${{ inputs.github-token }}
+        FS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        FS_CHANGED_ONLY: ${{ github.event_name == 'pull_request' && inputs.changed-only == 'true' }}
+        FS_FAIL_ON: ${{ inputs.fail-on }}
+        FS_DEPS: ${{ inputs.check-dependencies }}
+        FS_COMMENT: ${{ inputs.comment }}
+      run: |
+        set -o pipefail
+        ARGS=(--dir "$GITHUB_WORKSPACE" --fail-on "$FS_FAIL_ON")
+        [ "$FS_CHANGED_ONLY" = "true" ] && ARGS+=(--changed "$RUNNER_TEMP/frankenstack-changed.txt")
+        [ "$FS_DEPS" != "true" ] && ARGS+=(--no-deps)
+        [ "$FS_COMMENT" != "true" ] && ARGS+=(--no-comment)
+        npx tsx scripts/pr-review.ts "${ARGS[@]}"
