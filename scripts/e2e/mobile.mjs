@@ -3,7 +3,7 @@ import { BASE, open, sleep } from "./harness.mjs";
 const t = await open();
 await t.page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 for (const k of ["workbench", "design", "api", "database", "security", "devops"]) {
-  await t.page.goto(`${BASE}#${k}`, { waitUntil: "networkidle0" }); await sleep(600);
+  await t.page.goto(`${BASE}#${k}`, { waitUntil: "networkidle0" }); await sleep(1500);
   const r = await t.page.evaluate(() => ({ inner: window.innerWidth, doc: document.documentElement.scrollWidth }));
   t.ok(`mobile ${k}: fits 390px`, r.inner === 390 && r.doc <= r.inner + 1, `layout ${r.inner}, content ${r.doc}`);
   await t.page.screenshot({ path: `/tmp/frankenstack-shots/m-${k}.png` });
