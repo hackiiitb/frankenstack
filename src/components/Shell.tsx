@@ -13,6 +13,7 @@ import {
   Loader2,
   Palette,
   RotateCcw,
+  ScanSearch,
   Route,
   Server,
   ShieldCheck,
@@ -24,7 +25,7 @@ import { useBlueprint, type LlmProvider } from "@/context/BlueprintContext";
 import { downloadProjectZip } from "@/lib/zipExporter";
 import { Badge, Button, Modal, Score, Segmented, StatusDot, TONE_STROKE, TONE_TEXT, Toggle, cn, inputClass, scoreTone, type Tone } from "@/components/ui";
 
-export type OrganKey = "workbench" | ReadinessCategoryKey;
+export type OrganKey = "workbench" | ReadinessCategoryKey | "analyze";
 
 interface NavItem {
   key: OrganKey;
@@ -40,6 +41,7 @@ export const NAV: NavItem[] = [
   { key: "database", label: "DB Time-Traveler", organ: "Organ 3", icon: <Database className="h-4 w-4" /> },
   { key: "security", label: "Security Immune", organ: "Organ 4", icon: <ShieldCheck className="h-4 w-4" /> },
   { key: "devops", label: "DevOps & FinOps", organ: "Organ 5", icon: <Server className="h-4 w-4" /> },
+  { key: "analyze", label: "Analyze existing app", organ: "Connect", icon: <ScanSearch className="h-4 w-4" /> },
 ];
 
 const VERDICT: Record<string, { label: string; tone: Tone }> = {

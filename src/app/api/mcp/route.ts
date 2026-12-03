@@ -1,0 +1,143 @@
+/**
+ * Remote MCP server (Streamable HTTP, stateless JSON responses).
+ * Add to an MCP client as: { "url": "https://<host>/api/mcp" }
+ * Optional headers: Authorization (when FRANKENSTACK_API_KEYS is set), X-GitHub-Token (private repos).
+ */
+import { NextResponse, type NextRequest } from "next/server";
+import { checkApiKey, checkRate, clientId, combinedBrief, errorMessage, parseInput, runAnalysis } from "@/lib/analyzer/service";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SERVER = { name: "frankenstack", title: "FrankenStack Production-Readiness Analyzer", version: "1.0.0" };
+
+const INSTRUCTIONS =
+  "FrankenStack runs deterministic security, API, database, dependency, DevOps and frontend checks on an existing SaaS. " +
+  "Call analyze_repository with a GitHub repo, analyze_website with the live URL, or analyze_saas for both. " +
+  "Each result is a prioritized Markdown task list. Confirm each finding in the code before changing it; low-confidence items are leads.";
+
+const TOOLS = [
+  {
+    name: "analyze_repository",
+    title: "Analyze a GitHub repository",
+    description: "Static analysis of a GitHub repo: committed secrets, unauthenticated or unvalidated API routes, missing RLS, SQL/NoSQL/command injection, LLM prompt injection, CORS, security headers, rate limiting, vulnerable npm dependencies (OSV), CI/Docker hygiene and accessibility basics. Returns findings with file:line and fixes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        repo: { type: "string", description: "owner/repo or https://github.com/owner/repo, optionally /tree/<branch>" },
+        check_dependencies: { type: "boolean", description: "Query OSV.dev for known-vulnerable packages (default true)" },
+      },
+      required: ["repo"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: "analyze_website",
+    title: "Analyze a live website",
+    description: "Passive check of one public page (no login, no crawling, no attack traffic): HTTPS and redirects, HSTS, CSP, framing, cookies, CORS, version leaks, mixed content, public source maps, security.txt, basic accessibility and response size/time.",
+    inputSchema: {
+      type: "object",
+      properties: { url: { type: "string", description: "https://your-app.com (public URL you are allowed to test)" } },
+      required: ["url"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: "analyze_saas",
+    title: "Analyze repo and live site together",
+    description: "Runs analyze_repository and analyze_website in parallel and returns one combined brief.",
+    inputSchema: {
+      type: "object",
+      properties: { repo: { type: "string" }, url: { type: "string" }, check_dependencies: { type: "boolean" } },
+      required: ["repo", "url"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+];
+
+type Id = string | number | null;
+interface RpcRequest { jsonrpc: "2.0"; id?: Id; method: string; params?: Record<string, unknown> }
+
+const ok = (id: Id, result: unknown) => ({ jsonrpc: "2.0", id, result });
+const fail = (id: Id, code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
+
+async function callTool(name: string, args: Record<string, unknown>, req: NextRequest) {
+  const retry = checkRate(clientId(req));
+  if (retry !== null) return { isError: true, content: [{ type: "text", text: `Rate limit exceeded. Retry in ${retry} s.` }] };
+  const map: Record<string, unknown> = { checkDependencies: args.check_dependencies };
+  if (name === "analyze_repository") map.repo = args.repo;
+  else if (name === "analyze_website") map.url = args.url;
+  else if (name === "analyze_saas") Object.assign(map, { repo: args.repo, url: args.url });
+  else return null;
+  try {
+    const input = parseInput(map);
+    const result = await runAnalysis(input, req.headers.get("x-github-token")?.trim() || undefined);
+    const reports = [result.repo, result.website].filter((r): r is NonNullable<typeof r> => Boolean(r));
+    return {
+      isError: reports.length === 0,
+      content: [{ type: "text", text: combinedBrief(result) }],
+      structuredContent: {
+        reports: reports.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "agentBrief"))),
+        errors: result.errors,
+      },
+    };
+  } catch (e) {
+    return { isError: true, content: [{ type: "text", text: errorMessage(e) }] };
+  }
+}
+
+async function handle(msg: RpcRequest, req: NextRequest): Promise<object | null> {
+  const id = msg.id ?? null;
+  const isNotification = msg.id === undefined;
+  switch (msg.method) {
+    case "initialize": {
+      const asked = typeof msg.params?.protocolVersion === "string" ? msg.params.protocolVersion : "";
+      return ok(id, { protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0], capabilities: { tools: { listChanged: false } }, serverInfo: SERVER, instructions: INSTRUCTIONS });
+    }
+    case "ping":
+      return ok(id, {});
+    case "tools/list":
+      return ok(id, { tools: TOOLS });
+    case "tools/call": {
+      const name = String(msg.params?.name ?? "");
+      const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
+      const result = await callTool(name, typeof args === "object" && args ? args : {}, req);
+      return result ? ok(id, result) : fail(id, -32602, `Unknown tool: ${name}`);
+    }
+    default:
+      return isNotification ? null : fail(id, -32601, `Method not found: ${msg.method}`);
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const origin = req.headers.get("origin");
+  if (origin && new URL(origin).host !== req.nextUrl.host) return NextResponse.json(fail(null, -32000, "Origin not allowed"), { status: 403 });
+  if (!checkApiKey(req)) return NextResponse.json(fail(null, -32001, "Invalid or missing API key"), { status: 401, headers: { "WWW-Authenticate": "Bearer" } });
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json(fail(null, -32700, "Parse error"), { status: 400 });
+  }
+  const batch = Array.isArray(body);
+  const messages = (batch ? body : [body]) as RpcRequest[];
+  if (messages.length === 0 || messages.length > 10 || messages.some((m) => !m || m.jsonrpc !== "2.0" || typeof m.method !== "string")) {
+    return NextResponse.json(fail(null, -32600, "Invalid Request"), { status: 400 });
+  }
+  const replies = (await Promise.all(messages.map((m) => handle(m, req)))).filter((r): r is object => r !== null);
+  if (replies.length === 0) return new Response(null, { status: 202 });
+  return NextResponse.json(batch ? replies : replies[0], { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function GET() {
+  return new Response("This MCP server uses Streamable HTTP with JSON responses only; send JSON-RPC via POST.", { status: 405, headers: { Allow: "POST" } });
+}
+
+export async function DELETE() {
+  return new Response(null, { status: 405, headers: { Allow: "POST" } });
+}

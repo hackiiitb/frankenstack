@@ -13,6 +13,7 @@ import { ApiArchitect } from "@/components/ApiArchitect";
 import { DatabaseTimeTravel } from "@/components/DatabaseTimeTravel";
 import { SecurityImmune } from "@/components/SecurityImmune";
 import { DevOpsFinOps } from "@/components/DevOpsFinOps";
+import { AppAnalyzer } from "@/components/AppAnalyzer";
 
 function organFromHash(hash: string): OrganKey | null {
   const key = hash.replace(/^#/, "");
@@ -46,6 +47,7 @@ export default function Home() {
       {active === "database" && <DatabaseTimeTravel />}
       {active === "security" && <SecurityImmune />}
       {active === "devops" && <DevOpsFinOps onNavigate={navigate} />}
+      {active === "analyze" && <AppAnalyzer />}
     </Shell>
   );
 }

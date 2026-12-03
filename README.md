@@ -13,6 +13,21 @@ A SaaS builder and production-readiness workbench that stitches five developer t
 
 Everything runs in the browser with no API keys, database or external services. The optional BYOK key (header ⚙ BYOK) only adds LLM entity hints to **Stitch Blueprint**, and the app falls back to the deterministic synthesizer if the call fails.
 
+## Analyze an existing app (MCP and REST)
+
+Open **Analyze existing app** in the sidebar, or let your AI agent call it directly. It reads a GitHub repo (public, or private with a read-only token) and/or makes one passive visit to a live URL, then returns findings with file:line, fixes and a Markdown task list for the agent.
+
+| Client | Setup |
+| --- | --- |
+| Kiro | `.kiro/settings/mcp.json`: `{"mcpServers":{"frankenstack":{"url":"https://<host>/api/mcp"}}}` |
+| Claude Code | `claude mcp add --transport http frankenstack https://<host>/api/mcp` |
+| Cursor | `~/.cursor/mcp.json` with the same `url` entry |
+| REST | `POST /api/v1/analyze` with `{"repo":"owner/repo","url":"https://app.com"}`; add `?format=markdown` for the brief |
+
+MCP tools: `analyze_repository`, `analyze_website`, `analyze_saas`. Private repos: send `X-GitHub-Token`. Set `FRANKENSTACK_API_KEYS` (comma-separated) on the server to require `Authorization: Bearer <key>`; `FRANKENSTACK_RATE_LIMIT` sets requests per minute per IP (default 10).
+
+Checks: committed secrets and `.env` files, unauthenticated or unvalidated API routes, missing rate limits, CORS wildcards, security headers, Supabase/Postgres RLS, SQL/NoSQL/command injection, open redirects, unsafe HTML, LLM prompt injection, vulnerable npm packages (OSV.dev), CI/Docker/TypeScript hygiene, and basic accessibility. Website checks: HTTPS and redirects, HSTS, CSP, framing, cookies, CORS, version leaks, mixed content, public source maps, security.txt. Outbound requests refuse private and cloud-metadata addresses. These are static rules: they find common problems, not every bug.
+
 ## Run locally (macOS)
 
 Requires Node.js 18.18+ (`node -v`).
