@@ -5,7 +5,7 @@
   - Tenant and PII detection
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
 
-- [ ] 2. Route and env importers
+- [x] 2. Route and env importers
   - Route file → ApiResource with methods and path; merge `[id]` siblings
   - Flags from analyzer findings; LLM routes become agent resources
   - `.env.example` keys, secret detection, hardcoded flag from findings, placeholder values only

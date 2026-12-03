@@ -51,3 +51,32 @@ ok("unique multi-column index", orders?.indexes.some((i) => i.unique && i.column
 ok("defaults kept", customers?.columns.find((c) => c.name === "meta")?.default === "'{}'::jsonb", customers?.columns.find((c) => c.name === "meta")?.default);
 
 process.exitCode = failed ? 1 : 0;
+
+// ---- routes and env (task 2) ----
+import { importEnv, importRoutes, routePath } from "@/lib/analyzer/importer/api";
+ok("route path from app router file", routePath("src/app/api/invoices/[id]/route.ts") === "/api/invoices");
+ok("route groups dropped", routePath("app/(dashboard)/api/team/route.ts") === "/api/team");
+ok("pages/api index", routePath("pages/api/users/index.ts") === "/api/users");
+const routeFiles = [
+  { path: "app/api/invoices/route.ts", content: "export async function GET(){}\nexport async function POST(req){ const b = await req.json(); }" },
+  { path: "app/api/invoices/[id]/route.ts", content: "export async function DELETE(){}\nexport const PUT = handler;" },
+  { path: "app/api/chat/route.ts", content: "import OpenAI from 'openai';\nexport async function POST(){}" },
+];
+const fakeFindings = [
+  { rule: "api.unauthenticated-mutation", location: "app/api/invoices/[id]/route.ts" },
+  { rule: "api.no-rate-limit", location: "(repository)" },
+  { rule: "llm.prompt-injection", location: "app/api/chat/route.ts" },
+  { rule: "security.hardcoded-secret", location: "x.ts", title: "Credential hardcoded", evidence: "STRIPE_SECRET_KEY = \"sk…\"" },
+] as unknown as Parameters<typeof importRoutes>[1];
+const routes = importRoutes(routeFiles, fakeFindings, ["admin", "member"], new Set(["invoices"]));
+const inv = routes.find((r) => r.path === "/api/invoices");
+ok("[id] sibling merged into collection with all methods", inv?.methods.join(",") === "GET,POST,PATCH,DELETE", inv?.methods.join(","));
+ok("auth flag from findings", inv?.authMutations === false);
+ok("entity linked to imported table", inv?.entity === "invoices");
+ok("repo-level rate-limit finding applies", routes.every((r) => !r.rateLimited));
+ok("LLM route imported as agent without guard", routes.find((r) => r.path === "/api/chat")?.kind === "agent" && routes.find((r) => r.path === "/api/chat")?.promptGuard === false);
+const env = importEnv([{ path: ".env.example", content: "DATABASE_URL=postgres://u:p@h/db\nNEXT_PUBLIC_SITE_URL=https://x\nSTRIPE_SECRET_KEY=sk_test_x\n# comment\n" }], fakeFindings);
+ok("env keys imported, values replaced", env.length === 3 && env.every((e) => e.exampleValue.startsWith("<")));
+ok("secret detection", env.find((e) => e.key === "DATABASE_URL")?.secret === true && env.find((e) => e.key === "NEXT_PUBLIC_SITE_URL")?.secret === false);
+ok("hardcoded flag from findings", env.find((e) => e.key === "STRIPE_SECRET_KEY")?.hardcoded === true);
+process.exitCode = failed ? 1 : 0;
