@@ -1,6 +1,6 @@
 # Implementation Plan: Import an Existing App into the Bloodstream
 
-- [ ] 1. SQL schema parser
+- [x] 1. SQL schema parser
   - Tokenize CREATE TABLE / ALTER TABLE / CREATE INDEX, map Postgres types, table-level constraints
   - Tenant and PII detection
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
@@ -22,7 +22,7 @@
   - _Requirements: 4.1, 4.4, 5.1_
 
 - [ ] 5. Verification
-  - [ ] 5.1 Parser fixture checks in `npm test`
+  - [x] 5.1 Parser fixture checks in `npm test`
   - [ ] 5.2 Real-repo imports: nextjs-subscription-payments (RLS on), vulnerable-node (RLS off)
   - [ ] 5.3 Browser flow: analyze → open in organs → real tables in DB organ
   - _Requirements: 1.1, 1.2, 4.1_
