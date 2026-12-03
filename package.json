@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx scripts/smoke.ts && tsx scripts/syntax.ts"
+    "test": "tsx scripts/smoke.ts && tsx scripts/syntax.ts && tsx scripts/zip-bomb.ts"
   },
   "engines": {
     "node": ">=18.18.0"
@@ -41,5 +41,10 @@
   },
   "overrides": {
     "postcss": "$postcss"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hackiiitb/frankenstack"
   }
 }

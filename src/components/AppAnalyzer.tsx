@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Github, Globe, Loader2, Plug, ScanSearch, XCircle } from "lucide-react";
 import type { AnalysisReport, Finding } from "@/lib/analyzer/types";
+import bench from "../../benchmark/results.json";
 import { Badge, Button, CodeBlock, CopyButton, EmptyState, OrganHeader, Panel, Score, Segmented, cn, downloadText, inputClass, severityTone } from "@/components/ui";
 
 interface Result {
@@ -80,6 +81,7 @@ export function AppAnalyzer() {
         </Panel>
         <ConnectPanel />
       </div>
+      <BenchmarkPanel />
       {result?.errors.map((e) => (
         <p key={e.target} className="flex items-center gap-2 rounded-md border border-rose-400/30 bg-rose-500/5 px-4 py-3 text-sm text-rose-200"><AlertTriangle className="h-4 w-4 shrink-0" /> {e.target}: {e.error}</p>
       ))}
@@ -173,6 +175,56 @@ function ConnectPanel() {
         <CodeBlock code={s.code} path={s.path} language={s.language} maxHeight={200} downloadable={false} />
       </div>
       <p className="mt-2 text-2xs leading-relaxed text-ash-400">{s.note}</p>
+    </Panel>
+  );
+}
+
+interface BenchRow { tool: string; tp: number; fn: number; fp: number; tpr: number; fpr: number }
+
+/** Public, reproducible accuracy numbers (scripts/benchmark.ts writes benchmark/results.json). */
+export function BenchmarkPanel() {
+  const b = bench as unknown as {
+    benchmark: string;
+    ranAt: string;
+    frankenstack: Omit<BenchRow, "tool">;
+    reference: BenchRow[];
+    heldOut: { flagged: number; total: number; note: string };
+  };
+  const rows: BenchRow[] = [{ tool: "FrankenStack", ...b.frankenstack }, ...b.reference];
+  return (
+    <Panel title="How accurate is it?" icon={<CheckCircle2 className="h-4 w-4" />} subtitle={`Ground truth: ${b.benchmark} · run ${b.ranAt.slice(0, 10)} · reproduce with npx tsx scripts/benchmark.ts`}>
+      <div className="code-scroll overflow-x-auto">
+        <table className="w-full min-w-[520px] text-left text-sm">
+          <thead className="text-2xs font-medium text-ash-400">
+            <tr className="border-b border-ash-800">
+              <th className="py-2 pr-3 font-medium">Tool</th>
+              <th className="px-3 py-2 font-medium">Detected</th>
+              <th className="px-3 py-2 font-medium">Missed</th>
+              <th className="px-3 py-2 font-medium">False alarms</th>
+              <th className="py-2 pl-3 font-medium">Recall</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {rows.map((r, i) => (
+              <tr key={r.tool} className={cn("border-b border-ash-800/70", i === 0 && "text-ash-50")}>
+                <td className="py-2 pr-3">{r.tool}</td>
+                <td className="px-3 py-2">{r.tp}/{r.tp + r.fn}</td>
+                <td className="px-3 py-2">{r.fn}</td>
+                <td className="px-3 py-2">{r.fp}</td>
+                <td className="py-2 pl-3">
+                  <div className="flex items-center gap-2">
+                    <div className="h-1.5 w-24 overflow-hidden rounded-full bg-ash-800"><div className="h-full rounded-full" style={{ width: `${r.tpr * 100}%`, background: i === 0 ? "#e8925a" : "#6b6157" }} /></div>
+                    {Math.round(r.tpr * 100)}%
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-ash-400">
+        Held-out check on the same project&apos;s real shop code: {b.heldOut.flagged} of {b.heldOut.total} documented vulnerabilities have a finding in their file. Some FrankenStack rules were written after studying these seeds, so treat the seed score as optimistic and the held-out number as the honest one. semgrep and njsscan numbers are the benchmark authors&apos; published baselines.
+      </p>
     </Panel>
   );
 }

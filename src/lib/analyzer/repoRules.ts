@@ -237,6 +237,8 @@ interface CodeRule {
   reference?: string;
   /** Skip the hit when the same file matches this (e.g. a sanitizer is imported). */
   unless?: RegExp;
+  /** The match must start in code, not inside a string literal (rule tables, docs, error messages). */
+  codeOnly?: boolean;
 }
 
 const CODE_RULES: CodeRule[] = [
@@ -244,15 +246,15 @@ const CODE_RULES: CodeRule[] = [
     title: "CORS allows any origin", explanation: "Any website can call this API from a visitor's browser and read the response.", fix: "Replace the wildcard with an explicit allow-list of your own origins.", reference: "CWE-942" },
   { id: "security.sql-injection", re: /\.(query|execute|raw|unsafe|\$queryRawUnsafe|\$executeRawUnsafe)\(\s*`[^`]*\$\{|\$(queryRaw|executeRaw)Unsafe\(/g, severity: "high", category: "database", confidence: "medium",
     title: "SQL built with string interpolation", explanation: "User input interpolated into SQL text can change the query (SQL injection).", fix: "Use parameterized queries ($1 placeholders, tagged templates like sql`...`, or the ORM's query builder).", reference: "CWE-89" },
-  { id: "security.command-injection", re: /\b(exec|execSync|spawnSync)\(\s*`[^`]*\$\{/g, severity: "high", category: "security", confidence: "medium",
+  { id: "security.command-injection", re: /\b(exec|execSync|spawnSync)\(\s*(`[^`]*\$\{|["'][^"']*["']\s*\+)/g, severity: "high", category: "security", confidence: "medium",
     title: "Shell command built with string interpolation", explanation: "Interpolated values can inject extra shell commands.", fix: "Use execFile/spawn with an argument array and never pass user input to a shell.", reference: "CWE-78" },
-  { id: "security.eval", re: /\beval\(|new Function\(/g, severity: "medium", category: "security", confidence: "low",
+  { id: "security.eval", codeOnly: true, re: /\beval\(|new Function\(/g, severity: "medium", category: "security", confidence: "low",
     title: "Dynamic code execution (eval / new Function)", explanation: "Evaluating strings as code turns any injection into remote code execution.", fix: "Remove eval; parse data with JSON.parse or a real parser.", reference: "CWE-95" },
   { id: "frontend.unsafe-html", re: /dangerouslySetInnerHTML|v-html=|\{@html\s/g, severity: "medium", category: "frontend", confidence: "medium", unless: /DOMPurify|sanitize-html|sanitize\(|xss\(/,
     title: "Raw HTML rendered without a sanitizer", explanation: "If this HTML contains user content, it allows stored XSS.", fix: "Sanitize with DOMPurify (or render text instead of HTML).", reference: "CWE-79" },
   { id: "security.insecure-cookie", re: /\b(cookies\(\)\.set|res\.cookie|setCookie)\(/g, severity: "low", category: "security", confidence: "low", unless: /httpOnly\s*:\s*true/i,
     title: "Cookie set without httpOnly", explanation: "Session cookies readable by JavaScript can be stolen through XSS.", fix: "Set httpOnly: true, secure: true and sameSite: 'lax' (or 'strict') on session cookies.", reference: "CWE-1004" },
-  { id: "security.hardcoded-secret", re: /\b(?:session_?secret|cookie_?secret|jwt_?secret|secret_?key|client_?secret|api_?key|password|passwd)["']?\s*[:=]\s*["'](?![^"']*(?:example|your|change|xxx|placeholder|process\.env|\$\{))[^"'\s:/]{8,}["']/gi, severity: "high", category: "security", confidence: "medium",
+  { id: "security.hardcoded-secret", re: /(?:\b|_)(?:[a-z]+_)?(?:session_?secret|cookie_?secret|jwt_?secret|secret_?key|client_?secret|api_?(?:key|secret)|secret|password|passwd)(?:_[a-z]+)?(?:["']?:|\s*:(?=\s*["'])(?<![?]\s*["'][^"']*["']\s*:)|\s*=(?!=))\s*["'](?![^"']*(?:example|your|change|xxx|placeholder|process\.env|\$\{))[^"'\s:/]{8,}["']/gi, severity: "high", category: "security", confidence: "medium",
     title: "Credential hardcoded in source", explanation: "A secret value is written directly in code, so it ships in git history and every build.", fix: "Read it from an environment variable or secret manager, rotate the current value, and fail fast at startup if it is missing.", reference: "CWE-798" },
   { id: "database.nosql-injection", re: /\$where\b|\.(find|findOne|update|updateOne|deleteOne|deleteMany|aggregate)\(\s*(req|request)\.(body|query|params)\b/g, severity: "high", category: "database", confidence: "medium",
     title: "Query built directly from request data (NoSQL injection)", explanation: "Passing request objects (or $where) to MongoDB lets clients inject operators like {\"$ne\": null} to bypass filters.", fix: "Validate and pick explicit fields, cast types, and never use $where with user input (use mongo-sanitize or schema validation).", reference: "CWE-943" },
@@ -260,9 +262,34 @@ const CODE_RULES: CodeRule[] = [
     title: "Redirect target taken from the request", explanation: "Attackers can craft links on your domain that bounce users to phishing sites.", fix: "Redirect only to relative paths or an allow-list of destinations.", reference: "CWE-601" },
   { id: "frontend.autoescape-off", re: /autoescape\s*:\s*false|\bescape\s*:\s*false|\{\{\{\s*[a-z]/gi, severity: "medium", category: "frontend", confidence: "medium",
     title: "Template auto-escaping disabled", explanation: "User content rendered unescaped allows stored and reflected XSS.", fix: "Keep auto-escaping on and mark only trusted, sanitized HTML as safe.", reference: "CWE-79" },
+  { id: "security.sql-injection-concat", re: /\.(query|execute|raw|run|all|get)\(\s*["'][^"']*\b(SELECT|INSERT|UPDATE|DELETE|WHERE)\b[^"']*["']\s*\+/gi, severity: "high", category: "database", confidence: "high",
+    title: "SQL built by string concatenation", explanation: "Concatenating values into SQL lets input like ' OR 1=1 -- rewrite the query.", fix: "Use placeholders ($1 / ?) and pass values as parameters.", reference: "CWE-89" },
+  { id: "database.nosql-injection", re: /\.(find|findOne|findOneAndUpdate|updateOne|updateMany|deleteOne|deleteMany|countDocuments)\(\s*(body|reqBody|payload|input|req\.(body|query))\s*[,)]/g, severity: "high", category: "database", confidence: "medium",
+    title: "Raw request object used as a database filter", explanation: "Passing a whole request body as a Mongo filter lets clients send operators like {\"password\": {\"$ne\": null}}.", fix: "Build the filter from explicit, type-checked fields (e.g. { email: String(body.email) }).", reference: "CWE-943" },
+  { id: "frontend.reflected-xss", re: /\bres\.(send|write|end)\(\s*["'`][^"'`]*<[a-z][^"'`]*["'`]\s*\+(?!\s*(?:escape|encode|sanitize|DOMPurify|he\.))/gi, severity: "high", category: "frontend", confidence: "medium",
+    title: "HTML response built from unescaped values", explanation: "Values concatenated into HTML run as script if they contain markup (reflected XSS).", fix: "Render through an auto-escaping template, or escape every value (escapeHtml) before concatenating.", reference: "CWE-79" },
+  { id: "security.path-traversal", re: /\b(readFile|readFileSync|createReadStream|sendFile|unlink|unlinkSync|writeFile|writeFileSync)\(\s*(["'`][^"'`]*["'`]\s*\+|path\.(join|resolve)\([^)]*\b(req|user|name|file|input|param)\w*)/gi, severity: "high", category: "security", confidence: "medium",
+    title: "File path built from caller input", explanation: "Input like ../../etc/passwd escapes the intended folder.", fix: "Resolve the path, then reject it unless it still starts with the allowed base directory (or map IDs to files server-side).", reference: "CWE-22" },
+  { id: "security.ssrf", re: /\b\w*(fetch|Fetch|get|request|Request)\w*\(\s*req\.(body|query|params)\.\w*(url|uri|link|href|target|host|endpoint)\w*/g, severity: "high", category: "security", confidence: "medium",
+    title: "Server fetches a URL chosen by the caller (SSRF)", explanation: "Attackers can make your server call internal services or cloud metadata (169.254.169.254).", fix: "Allow-list destinations, resolve DNS and refuse private ranges, and disable redirects (see FrankenStack's own netguard.ts).", reference: "CWE-918" },
+  { id: "security.weak-crypto", codeOnly: true, re: /createHash\(\s*["'](md5|sha1)["']\s*\)\s*\.update\(\s*\w*(pass|pwd|secret|token)|createCipheriv?\(\s*["'](des|des-ecb|des-ede|rc4|rc2|aes-\d+-ecb)["']/gi, severity: "high", category: "security", confidence: "high",
+    title: "Broken cryptography for secrets", explanation: "MD5/SHA-1 password hashes crack in seconds; DES, RC4 and ECB mode leak plaintext patterns.", fix: "Hash passwords with argon2id or bcrypt; encrypt with AES-256-GCM and a random IV.", reference: "CWE-327" },
+  { id: "security.insecure-random", codeOnly: true, re: /Math\.random\(\)[^;\n]*(token|secret|password|session|otp|nonce|key)|(token|secret|password|session|otp|nonce)\w*\s*[:=][^;\n]*Math\.random\(\)/gi, severity: "medium", category: "security", confidence: "medium",
+    title: "Math.random() used for a security token", explanation: "Math.random is predictable, so tokens built from it can be guessed.", fix: "Use crypto.randomBytes(32) or crypto.randomUUID().", reference: "CWE-338" },
+  { id: "security.redos-dynamic-regex", re: /new RegExp\(\s*(?!["'`/])(?!.*escape)[a-zA-Z_$][\w$.]*\s*[,)]/g, severity: "medium", category: "security", confidence: "low", unless: /replace\(\/\[\.\*\+\?\^\$\{\}\(\)\|\[\\\]\\\\\]\/g|escapeRegExp|escape-string-regexp|lodash\.escapeRegExp/,
+    title: "Regular expression built from a variable", explanation: "A caller-supplied pattern can take exponential time to evaluate (ReDoS) and freeze the event loop.", fix: "Escape user text before building a RegExp, or use a fixed pattern; set input length limits.", reference: "CWE-1333" },
+  { id: "security.unsafe-deserialization", codeOnly: true, re: /\b(unserialize|deserialize)\(|require\(\s*["'](node-serialize|funcster|cryo)["']\)/g, severity: "critical", category: "security", confidence: "high",
+    title: "Unsafe deserialization", explanation: "node-serialize and similar libraries execute functions embedded in the payload, giving remote code execution.", fix: "Use JSON.parse with schema validation; never deserialize untrusted input into live objects.", reference: "CWE-502" },
   { id: "security.tls-disabled", re: /rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['"]?0/g, severity: "high", category: "security", confidence: "high",
     title: "TLS certificate verification disabled", explanation: "Connections accept any certificate, so traffic can be intercepted.", fix: "Remove the override and fix the certificate chain (or pass the right CA).", reference: "CWE-295" },
 ];
+
+/** True when `index` sits inside a quoted string on its line (odd count of unescaped quotes before it). */
+function insideString(content: string, index: number): boolean {
+  const lineStart = content.lastIndexOf("\n", index - 1) + 1;
+  const before = content.slice(lineStart, index).replace(/\\./g, "");
+  return ['"', "'", "`"].some((q) => (before.split(q).length - 1) % 2 === 1);
+}
 
 export function ruleCode(ctx: Ctx): Finding[] {
   const out: Finding[] = [];
@@ -273,6 +300,7 @@ export function ruleCode(ctx: Ctx): Finding[] {
       const m = r.re.exec(f.content);
       r.re.lastIndex = 0;
       if (!m || f.content[m.index - 1] === "\\") continue;
+      if (r.codeOnly && insideString(f.content, m.index)) continue;
       const raw = excerpt(f.content, m.index);
       const evidence = r.id === "security.hardcoded-secret" ? raw.replace(/([:=]\s*)(["'])([^"']{8,})\2/g, (_m, pre: string, q: string, v: string) => `${pre}${q}${mask(v)}${q}`) : raw;
       out.push({ rule: r.id, severity: r.severity, category: r.category, confidence: r.confidence, title: r.title, location: f.path, line: lineOf(f.content, m.index), evidence, explanation: r.explanation, fix: r.fix, reference: r.reference });
@@ -404,4 +432,45 @@ export function ruleFrontend(ctx: Ctx): Finding[] {
   return out;
 }
 
-export const REPO_RULES = [ruleSecrets, ruleEnvFiles, ruleApi, ruleCode, ruleHeaders, ruleDatabase, ruleLlm, ruleDevops, ruleFrontend];
+
+
+/**
+ * Light intra-file taint for two sinks that usually receive a variable, not the
+ * request expression itself: redirects and recursive merges.
+ */
+export function ruleFlows(ctx: Ctx): Finding[] {
+  const out: Finding[] = [];
+  for (const f of ctx.snap.files.filter((x) => isCode(x.path) && !isTestPath(x.path))) {
+    const tainted = new Set<string>();
+    for (const m of f.content.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:req|request)\.(?:query|body|params)\b/g)) if (m[1]) tainted.add(m[1]);
+    for (const m of f.content.matchAll(/\b(redirect|location)\(\s*([A-Za-z_$][\w$]*)\s*\)/g)) {
+      const name = m[2] ?? "";
+      if (!tainted.has(name)) continue;
+      const guarded = new RegExp(`${name}\\.startsWith\\(\\s*["']/|new URL\\(\\s*${name}[^)]*\\)\\.(origin|host)|allow(ed)?(List|Hosts|Origins)|isSafeRedirect|isRelative`).test(f.content);
+      if (guarded) continue;
+      out.push({
+        rule: "security.open-redirect", severity: "medium", category: "security", confidence: "medium",
+        title: "Redirect target taken from the request", location: f.path, line: lineOf(f.content, m.index ?? 0), evidence: excerpt(f.content, m.index ?? 0),
+        explanation: `\`${name}\` comes from the request and reaches ${m[1]}() unchecked, so links on your domain can bounce users to phishing sites.`,
+        fix: `Only redirect when ${name} starts with a single "/" (not "//"), or match it against an allow-list of destinations.`,
+        reference: "CWE-601",
+      });
+    }
+    const merge = /(\w+)\[(\w+)\]\s*=\s*(\w+)\[\2\]/.exec(f.content);
+    const recursive = merge && /function\s+(\w*merge\w*|\w*extend\w*|\w*assign\w*|\w*clone\w*)\s*\(/i.exec(f.content);
+    // Guards must be code, not a comment that mentions __proto__.
+    const code = f.content.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
+    if (merge && recursive && !/__proto__|["']constructor["']|["']prototype["']|hasOwn(Property)?\(|Object\.create\(null\)/.test(code)) {
+      out.push({
+        rule: "security.prototype-pollution", severity: "high", category: "security", confidence: "medium",
+        title: "Recursive merge without a __proto__ guard", location: f.path, line: lineOf(f.content, merge.index), evidence: excerpt(f.content, merge.index),
+        explanation: `${recursive[1]}() copies every key, so a body like {"__proto__": {"isAdmin": true}} changes every object in the process.`,
+        fix: "Skip __proto__, constructor and prototype keys (or merge into Object.create(null)), or use a vetted library such as lodash.merge 4.6.2+.",
+        reference: "CWE-1321",
+      });
+    }
+  }
+  return out;
+}
+
+export const REPO_RULES = [ruleSecrets, ruleEnvFiles, ruleApi, ruleCode, ruleFlows, ruleHeaders, ruleDatabase, ruleLlm, ruleDevops, ruleFrontend];

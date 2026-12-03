@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "frankenstack",
+  "version": "1.0.0",
+  "description": "Production-readiness analyzer for existing SaaS apps: scans a GitHub repo and live URL for security, API, database, dependency, DevOps and accessibility problems and returns a prioritized fix list.",
+  "author": { "name": "Ruthvik", "url": "https://github.com/hackiiitb" },
+  "homepage": "https://frankenstack-phi.vercel.app",
+  "repository": "https://github.com/hackiiitb/frankenstack",
+  "license": "MIT",
+  "keywords": ["frankenstack", "production readiness", "security audit", "rls", "owasp", "launch checklist", "vulnerability scan", "saas audit"]
+}

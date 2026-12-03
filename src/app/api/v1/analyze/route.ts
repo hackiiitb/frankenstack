@@ -26,7 +26,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   if (!checkApiKey(req)) return NextResponse.json({ error: "Invalid or missing API key" }, { status: 401, headers: NO_STORE });
-  const retry = checkRate(clientId(req));
+  const retry = await checkRate(clientId(req));
   if (retry !== null) return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429, headers: { ...NO_STORE, "Retry-After": String(retry) } });
   let input;
   try {

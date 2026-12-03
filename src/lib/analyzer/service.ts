@@ -16,8 +16,8 @@ export function clientId(req: Request): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
 }
 
-/** Per-instance sliding window. On serverless this is a best-effort guard; put a shared limiter in front for real traffic. */
-export function checkRate(id: string): number | null {
+/** Per-instance sliding window, used when no shared store is configured or it is unreachable. */
+function checkRateLocal(id: string): number | null {
   const now = Date.now();
   const recent = (hits.get(id) ?? []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= LIMIT) return Math.ceil((WINDOW_MS - (now - (recent[0] ?? now))) / 1000);
@@ -25,6 +25,38 @@ export function checkRate(id: string): number | null {
   hits.set(id, recent);
   if (hits.size > 10_000) hits.clear();
   return null;
+}
+
+/**
+ * Rate limit shared by every serverless instance, through Upstash Redis REST
+ * (UPSTASH_REDIS_REST_URL/TOKEN, or Vercel's KV_REST_API_URL/TOKEN). Fixed
+ * one-minute windows. Falls back to the per-instance limiter if the store fails.
+ */
+export async function checkRate(id: string): Promise<number | null> {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  if (!url || !token) return checkRateLocal(id);
+  const window = Math.floor(Date.now() / WINDOW_MS);
+  const key = `fs:rl:${window}:${id.slice(0, 80)}`;
+  try {
+    const res = await fetch(`${url.replace(/\/$/, "")}/pipeline`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify([["INCR", key], ["EXPIRE", key, "120"]]),
+      signal: AbortSignal.timeout(1500),
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`store ${res.status}`);
+    const [incr] = (await res.json()) as Array<{ result?: number }>;
+    const count = Number(incr?.result ?? 0);
+    return count > LIMIT ? Math.ceil(((window + 1) * WINDOW_MS - Date.now()) / 1000) : null;
+  } catch {
+    return checkRateLocal(id);
+  }
+}
+
+export function rateLimitMode(): "shared" | "per-instance" {
+  return (process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL) ? "shared" : "per-instance";
 }
 
 /** When FRANKENSTACK_API_KEYS is set, every call needs `Authorization: Bearer <key>`. */
@@ -70,8 +102,29 @@ export async function runAnalysis(input: AnalyzeInput, githubToken?: string): Pr
   const jobs: Array<Promise<void>> = [];
   if (input.repo) jobs.push(analyzeRepo(input.repo, { githubToken, checkDependencies: input.checkDependencies }).then((r) => void (result.repo = r)).catch((e: unknown) => void result.errors.push({ target: input.repo!, error: errorMessage(e) })));
   if (input.url) jobs.push(analyzeWebsite(input.url).then((r) => void (result.website = r)).catch((e: unknown) => void result.errors.push({ target: input.url!, error: errorMessage(e) })));
+  const t0 = Date.now();
   await Promise.all(jobs);
+  // One structured line per analysis for Vercel logs. Never log tokens or file contents.
+  console.info(JSON.stringify({
+    event: "analysis",
+    repo: input.repo ? input.repo.slice(0, 120) : undefined,
+    host: input.url ? safeHost(input.url) : undefined,
+    privateRepo: Boolean(githubToken),
+    ms: Date.now() - t0,
+    repoScore: result.repo?.score,
+    siteScore: result.website?.score,
+    findings: (result.repo?.findings.length ?? 0) + (result.website?.findings.length ?? 0),
+    errors: result.errors.map((e) => e.error.slice(0, 120)),
+  }));
   return result;
+}
+
+function safeHost(raw: string): string {
+  try {
+    return new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).host;
+  } catch {
+    return "invalid";
+  }
 }
 
 export function errorMessage(e: unknown): string {

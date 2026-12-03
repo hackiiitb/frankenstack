@@ -77,7 +77,7 @@ const ok = (id: Id, result: unknown) => ({ jsonrpc: "2.0", id, result });
 const fail = (id: Id, code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
 
 async function callTool(name: string, args: Record<string, unknown>, req: NextRequest) {
-  const retry = checkRate(clientId(req));
+  const retry = await checkRate(clientId(req));
   if (retry !== null) return { isError: true, content: [{ type: "text", text: `Rate limit exceeded. Retry in ${retry} s.` }] };
   const known = ["repo", "url", "check_dependencies"];
   const extra = Object.keys(args).filter((k) => !known.includes(k));

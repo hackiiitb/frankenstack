@@ -1,5 +1,5 @@
 /** Public entry points: analyze a GitHub repo, a live website, or both. */
-import { loadRepo } from "@/lib/analyzer/repoSource";
+import { loadFromDirectory, loadRepo, type RepoSnapshot } from "@/lib/analyzer/repoSource";
 import { REPO_RULES, apiFiles, buildCtx } from "@/lib/analyzer/repoRules";
 import { ruleDependencies } from "@/lib/analyzer/deps";
 import { SITE_RULES, detectSiteStack, loadSite } from "@/lib/analyzer/siteRules";
@@ -36,8 +36,16 @@ function finish(base: Omit<AnalysisReport, "agentBrief" | "score" | "verdict" | 
 }
 
 export async function analyzeRepo(repo: string, opts: { githubToken?: string; checkDependencies?: boolean } = {}): Promise<AnalysisReport> {
+  return analyzeSnapshot(await loadRepo(repo, opts.githubToken), opts);
+}
+
+/** Analyzes a local checkout: same rules, no network except the optional OSV lookup. */
+export async function analyzeDirectory(dir: string, opts: { checkDependencies?: boolean } = {}): Promise<AnalysisReport> {
+  return analyzeSnapshot(await loadFromDirectory(dir), opts);
+}
+
+async function analyzeSnapshot(snap: RepoSnapshot, opts: { checkDependencies?: boolean }): Promise<AnalysisReport> {
   const t0 = Date.now();
-  const snap = await loadRepo(repo, opts.githubToken);
   const ctx = buildCtx(snap);
   const { kept: findings, suppressed } = applySuppressions(REPO_RULES.flatMap((rule) => rule(ctx)), snap.files);
   const limitations = [
@@ -57,7 +65,7 @@ export async function analyzeRepo(repo: string, opts: { githubToken?: string; ch
   if (!ctx.stack.has("Node.js")) limitations.push("Most rules target JavaScript/TypeScript projects; other languages get secrets, Docker, CI and SQL checks only.");
   const report = finish(
     {
-      kind: "repo", target: `github.com/${snap.ref.owner}/${snap.ref.repo}@${snap.ref.ref}`, analyzedAt: new Date().toISOString(), durationMs: 0,
+      kind: "repo", target: snap.ref.owner === "local" ? `${snap.ref.repo} (local working tree)` : `github.com/${snap.ref.owner}/${snap.ref.repo}@${snap.ref.ref}`, analyzedAt: new Date().toISOString(), durationMs: 0,
       stack: [...ctx.stack], stats: { filesAnalyzed: snap.files.length, filesSkipped: snap.skipped, apiRoutes: apiFiles(ctx).length, dependenciesChecked: depsChecked, suppressed: suppressed.length },
       findings, limitations,
     },
@@ -84,4 +92,9 @@ export async function analyzeWebsite(url: string): Promise<AnalysisReport> {
     ["security", "frontend", "performance"],
   );
   return { ...report, durationMs: Date.now() - t0 };
+}
+
+/** Benchmark helper: analyze an already-loaded snapshot without the dependency lookup. */
+export function analyzeSnapshotForBenchmark(snap: RepoSnapshot): Promise<AnalysisReport> {
+  return analyzeSnapshot(snap, { checkDependencies: false });
 }

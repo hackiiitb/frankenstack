@@ -1,0 +1,58 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "self-audit-on-save",
+      "description": "FrankenStack audits the file the agent just changed and blocks nothing; findings appear in the hook output for the agent to act on.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(src|scripts)/.*\\.(ts|tsx|mjs)$",
+      "action": {
+        "type": "command",
+        "command": "npx tsx scripts/audit.ts . --no-deps --file {{filePath}} --fail-on critical"
+      },
+      "timeout": 90
+    },
+    {
+      "name": "analyzer-rule-benchmark",
+      "description": "Any change to analyzer rules is re-scored against the public SAST ground truth so false positives are caught immediately.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/lib/analyzer/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npx tsx scripts/benchmark.ts | head -4"
+      },
+      "timeout": 180
+    },
+    {
+      "name": "engine-tests-on-save",
+      "description": "Engine and generator edits re-run the deterministic test suite.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/(lib/(engines|generators)|data)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm test --silent"
+      },
+      "timeout": 180
+    },
+    {
+      "name": "design-system-review",
+      "description": "UI edits get a design-system check against DESIGN.md.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/components/.*\\.tsx$",
+      "action": {
+        "type": "agent",
+        "prompt": "You just edited a UI component. Check it against DESIGN.md and .kiro/steering/design-system.md: no eyebrow labels above headings, no unicode glyph icons, no monospace outside code/data, primitives from src/components/ui.tsx only, state colours only where they mean pass/warn/fail. Fix any violation in the same file, then continue."
+      }
+    },
+    {
+      "name": "definition-of-done",
+      "description": "Before the agent stops, the project must still typecheck and lint.",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "npm run typecheck --silent && npm run lint --silent"
+      },
+      "timeout": 180
+    }
+  ]
+}

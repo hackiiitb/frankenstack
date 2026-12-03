@@ -1,0 +1,257 @@
+{
+  "benchmark": "cr0hn/vulnerable-node sast/seeds",
+  "ranAt": "2026-12-03T13:27:54.690Z",
+  "frankenstack": {
+    "tp": 12,
+    "fn": 0,
+    "fp": 0,
+    "tpr": 1,
+    "fpr": 0
+  },
+  "frankenstackStrict": {
+    "tp": 12,
+    "fn": 0,
+    "tpr": 1,
+    "note": "a finding with the seed's exact CWE must be reported"
+  },
+  "reference": [
+    {
+      "tool": "semgrep 1.176.1 (p/default)",
+      "tp": 10,
+      "fn": 2,
+      "fp": 1,
+      "tpr": 0.83,
+      "fpr": 0.09
+    },
+    {
+      "tool": "njsscan 1.0.0",
+      "tp": 6,
+      "fn": 6,
+      "fp": 1,
+      "tpr": 0.5,
+      "fpr": 0.14
+    }
+  ],
+  "seeds": [
+    {
+      "file": "sqli-concat.js",
+      "cwe": "CWE-89",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "security.sql-injection"
+      ]
+    },
+    {
+      "file": "nosql-operator.js",
+      "cwe": "CWE-943",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "database.nosql-injection"
+      ]
+    },
+    {
+      "file": "xss-raw-echo.js",
+      "cwe": "CWE-79",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "frontend.reflected-xss"
+      ]
+    },
+    {
+      "file": "path-traversal.js",
+      "cwe": "CWE-22",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "security.path-traversal"
+      ]
+    },
+    {
+      "file": "ssrf-fetch.js",
+      "cwe": "CWE-918",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "security.ssrf",
+        "api.unauthenticated-mutation"
+      ]
+    },
+    {
+      "file": "eval-code.js",
+      "cwe": "CWE-95",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "api.unauthenticated-mutation",
+        "security.eval"
+      ]
+    },
+    {
+      "file": "crypto-weak.js",
+      "cwe": "CWE-327",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "security.weak-crypto"
+      ]
+    },
+    {
+      "file": "hardcoded-secret.js",
+      "cwe": "CWE-798",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "security.hardcoded-secret"
+      ]
+    },
+    {
+      "file": "redos-nested.js",
+      "cwe": "CWE-1333",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "security.redos-dynamic-regex"
+      ]
+    },
+    {
+      "file": "prototype-pollution.js",
+      "cwe": "CWE-1321",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "security.prototype-pollution"
+      ]
+    },
+    {
+      "file": "open-redirect.js",
+      "cwe": "CWE-601",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "security.open-redirect"
+      ]
+    },
+    {
+      "file": "deserialization.js",
+      "cwe": "CWE-502",
+      "detected": true,
+      "cweMatched": true,
+      "rules": [
+        "security.unsafe-deserialization",
+        "security.command-injection",
+        "api.unauthenticated-mutation"
+      ]
+    }
+  ],
+  "falsePositives": [],
+  "heldOut": {
+    "source": "cr0hn/vulnerable-node README \"Vulnerability map\" (rows with a source file)",
+    "note": "Loose measure: a row counts when FrankenStack reports a medium-or-higher finding in one of its listed files. It does not prove the finding is that exact bug.",
+    "flagged": 11,
+    "total": 12,
+    "rows": [
+      {
+        "id": "01",
+        "name": "BOLA / IDOR on orders",
+        "files": [
+          "routes/orders.js",
+          "routes/api/v1.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "02",
+        "name": "SSRF → IMDS → vault",
+        "files": [
+          "routes/tools.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "03",
+        "name": "SQL injection: login, search, sort",
+        "files": [
+          "model/db.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "03b",
+        "name": "NoSQL injection on Mongo filters",
+        "files": [
+          "routes/shop.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "04",
+        "name": "Mass assignment → admin",
+        "files": [
+          "routes/auth.js",
+          "routes/account.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "07",
+        "name": "Forgeable JWTs (`/api/v1/*`)",
+        "files": [
+          "config.js",
+          "middleware/auth.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "11",
+        "name": "Poisoned CI pipelines",
+        "files": [
+          "azure-pipelines.yml"
+        ],
+        "flaggedFile": false
+      },
+      {
+        "id": "13",
+        "name": "Prototype pollution via merge",
+        "files": [
+          "model/merge.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "14",
+        "name": "ReDoS: event loop outage",
+        "files": [
+          "routes/tools.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "15",
+        "name": "Path traversal on downloads",
+        "files": [
+          "routes/extras.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "16",
+        "name": "Command injection (ping tool)",
+        "files": [
+          "routes/extras.js"
+        ],
+        "flaggedFile": true
+      },
+      {
+        "id": "17",
+        "name": "Docker deployment hardening",
+        "files": [
+          "docker-compose.yml"
+        ],
+        "flaggedFile": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "frankenstack": {
+      "type": "streamable-http",
+      "url": "https://frankenstack-phi.vercel.app/api/mcp"
+    }
+  }
+}
