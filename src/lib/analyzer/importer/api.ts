@@ -60,6 +60,29 @@ export function importRoutes(files: RepoFile[], findings: Finding[], roles: stri
       description: `Imported from ${f.path}`,
     });
   }
+  // Express / Router definitions: app.post("/api/orders/:id", ...). Mount prefixes are not resolved.
+  for (const f of files) {
+    if (!/\.(m?[jt]s|cjs)$/.test(f.path) || /(^|\/)(test|tests|__tests__|sast)\//.test(f.path)) continue;
+    for (const m of f.content.matchAll(/\b(?:app|router|api|r)\.(get|post|put|patch|delete)\(\s*["'`](\/[^"'`]*)["'`]/g)) {
+      const verb = (m[1] === "put" ? "PATCH" : m[1]!.toUpperCase()) as HttpMethod;
+      const path = m[2]!.replace(/\/:[^/]+/g, "").replace(/\/$/, "") || "/";
+      const key = `express:${path}`;
+      const existing = byPath.get(key);
+      if (existing) {
+        if (!existing.methods.includes(verb)) existing.methods = (["GET", "POST", "PATCH", "DELETE"] as HttpMethod[]).filter((x) => existing.methods.includes(x) || x === verb);
+        continue;
+      }
+      const leaf = path.split("/").filter(Boolean).pop() ?? "root";
+      const entity = [leaf, leaf.replace(/-/g, "_")].find((n) => tableNames.has(n));
+      byPath.set(key, {
+        id: `crud:${path}`, kind: LLM.test(f.content) ? "agent" : "crud", name: path.slice(1) || "root", ...(entity ? { entity } : {}), path, methods: [verb], publicRead: false,
+        authMutations: !flagged("api.unauthenticated-mutation", f.path), zodValidation: !flagged("api.unvalidated-body", f.path), rateLimited: !repoNoLimit,
+        readRoles: [...roles], writeRoles: [...roles], promptGuard: LLM.test(f.content) ? !flagged("llm.prompt-injection", f.path) : false,
+        description: `Imported from ${f.path} (Express)`,
+      });
+      if (byPath.size > 120) break;
+    }
+  }
   return [...byPath.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 

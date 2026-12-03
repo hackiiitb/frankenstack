@@ -286,6 +286,20 @@ export interface DevOpsConfig {
 
 export type PresetId = "invoiceflow" | "carevault" | "supportpilot";
 
+/** Present when the blueprint was reconstructed from a real repository. */
+export interface ImportSummary {
+  source: string;
+  importedAt: string;
+  tables: number;
+  columns: number;
+  routes: number;
+  agentRoutes: number;
+  envVars: number;
+  sqlFiles: number;
+  /** Things that could not be imported, in plain words. */
+  skipped: string[];
+}
+
 export interface ProjectBlueprint {
   schemaVersion: typeof BLUEPRINT_SCHEMA_VERSION;
   id: string;
@@ -306,6 +320,7 @@ export interface ProjectBlueprint {
   ai: AiConfig;
   devops: DevOpsConfig;
   migrations: MigrationProposal[];
+  importSummary?: ImportSummary;
   /** Incremented on every mutation. */
   revision: number;
   createdAt: string;

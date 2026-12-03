@@ -5,6 +5,8 @@ import { ruleDependencies } from "@/lib/analyzer/deps";
 import { SITE_RULES, detectSiteStack, loadSite } from "@/lib/analyzer/siteRules";
 import { agentBrief, scoreFindings, sortFindings } from "@/lib/analyzer/report";
 import type { AnalysisReport, Finding } from "@/lib/analyzer/types";
+import type { ProjectBlueprint } from "@/types/blueprint";
+import { importBlueprint } from "@/lib/analyzer/importer";
 
 export { AnalysisError } from "@/lib/analyzer/types";
 export type { AnalysisReport, Finding } from "@/lib/analyzer/types";
@@ -37,6 +39,13 @@ function finish(base: Omit<AnalysisReport, "agentBrief" | "score" | "verdict" | 
 
 export async function analyzeRepo(repo: string, opts: { githubToken?: string; checkDependencies?: boolean } = {}): Promise<AnalysisReport> {
   return analyzeSnapshot(await loadRepo(repo, opts.githubToken), opts);
+}
+
+/** Analyzes a repo and reconstructs it as a ProjectBlueprint the five organs can work on. */
+export async function analyzeAndImport(repo: string, opts: { githubToken?: string; checkDependencies?: boolean } = {}): Promise<{ report: AnalysisReport; blueprint: ProjectBlueprint }> {
+  const snap = await loadRepo(repo, opts.githubToken);
+  const report = await analyzeSnapshot(snap, opts);
+  return { report, blueprint: importBlueprint(snap, report.findings, report.stack) };
 }
 
 /** Analyzes a local checkout: same rules, no network except the optional OSV lookup. */
