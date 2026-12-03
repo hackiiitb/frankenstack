@@ -14,7 +14,7 @@ paste the post URL into the Devpost form.
 
 ## YouTube upload
 
-- File: `demo/frankenstack-demo.mp4` (about 2:03, under the 3-minute limit, no music)
+- File: `demo/frankenstack-demo.mp4` (2:23, under the 3-minute limit, no music)
 - Title: `FrankenStack — Kiroween 2026 (Frankenstein)`
 - Visibility: **Public**
 - Description:
@@ -30,9 +30,10 @@ paste the post URL into the Devpost form.
   0:12 One blueprint, five organs
   0:20 Security auto-patch and tamper-evident audit log
   0:45 Migration dry-run and zero-downtime rewrite
-  1:05 Design, API and DevOps fixes to GO 100/100
-  1:25 Analyze an existing app (OWASP NodeGoat)
-  1:45 MCP for Kiro, Claude Code and Cursor; benchmark results
+  1:05 Design, API and DevOps fixes: "It's alive", GO 100/100
+  1:25 Import a real app (cr0hn/vulnerable-node) into the five organs
+  1:50 Pull-request review on GitHub
+  2:00 MCP for Kiro, Claude Code and Cursor; benchmark; how it was built
   ```
 
 The video has on-screen captions and no voice. A short voiceover recorded over it usually scores

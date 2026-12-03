@@ -110,7 +110,7 @@ await caption("API Architect regenerates typed routes, Zod schemas and middlewar
 await t.nav("DevOps & FinOps");
 for (const l of ["Budget alarm", "Idle-resource guard", "Non-root runtime user", "Typecheck", "Tests", "Security check"]) await t.toggle(l, true);
 await scroll(0);
-await caption("Budget alarm, idle-resource guard, CI checks. InvoiceFlow is now GO: 100 of 100.", 4200);
+await caption("Budget alarm, idle guard, CI checks. The last blocker clears. It's alive: GO, 100 of 100.", 4400);
 await scroll(700);
 await caption("The FinOps guard stops idle staging off-hours and shows the money it saves.", 3600);
 await scroll(0);
@@ -119,17 +119,35 @@ await caption("Export downloads a real Next.js starter. All seven stack variants
 await card("Already built your app?", "Point FrankenStack at the GitHub repo or the live URL.", 3200);
 await t.nav("Analyze existing app");
 const [repoInput] = await page.$$("input:not([type=password]):not([type=checkbox])");
-await repoInput.type("OWASP/NodeGoat", { delay: 45 });
-await caption("Here is OWASP NodeGoat, an app that is vulnerable on purpose.", 2600);
+await repoInput.type("cr0hn/vulnerable-node", { delay: 40 });
+await caption("A real open-source shop, vulnerable on purpose: Express, Postgres and Mongo.", 2800);
 await t.click("button", "Analyze app");
-for (let i = 0; i < 40 && !(await t.has("github.com/OWASP/NodeGoat")); i++) await sleep(500);
-await scroll(1150);
-await caption("NO-GO. NoSQL injection, a hardcoded session secret, an open redirect, vulnerable packages. File and line for each.", 4800);
-await scroll(260);
-await caption("The same checks are an MCP server. Add one URL to Kiro, Claude Code or Cursor, and your agent fixes the list.", 4600);
-await scroll(600);
+for (let i = 0; i < 90 && !(await t.has("Open in the organs")); i++) await sleep(500);
+await page.evaluate(() => [...document.querySelectorAll("section")].find((el) => el.textContent?.includes("Open in the organs"))?.scrollIntoView({ behavior: "smooth", block: "center" }));
+await sleep(900);
+await caption("Findings with file and line. Then the stitch: open the real app in all five organs.", 4000);
+await t.click("button", "Open in the organs");
+await sleep(800);
+await t.nav("DB Time-Traveler");
+await caption("Its six real tables, rebuilt from its SQL. Every one has row-level security off.", 3800);
+await t.nav("Security Immune");
+await t.click("button", "Auto-Patch All");
+await caption("Auto-Patch on the real schema: 58 to 90. Same organs, your app.", 3600);
+
+await page.goto("https://github.com/hackiiitb/frankenstack/pull/1", { waitUntil: "networkidle2" });
+await page.evaluate(() => [...document.querySelectorAll(".comment-body, .markdown-body")].find((el) => el.textContent?.includes("FrankenStack review"))?.scrollIntoView({ block: "start" }));
+await sleep(800);
+await caption("On every pull request: one GitHub Action line. It comments the bugs with line links and fails the check.", 5000);
+await page.goto(BASE + "#analyze", { waitUntil: "networkidle0" });
+await sleep(600);
+
+await page.evaluate(() => [...document.querySelectorAll("section")].find((el) => el.textContent?.includes("Connect your AI agent"))?.scrollIntoView({ behavior: "smooth", block: "center" }));
+await sleep(900);
+await caption("Or as an MCP server: add one URL to Kiro, Claude Code or Cursor, and your agent works the list.", 4400);
+await page.evaluate(() => [...document.querySelectorAll("section")].find((el) => el.textContent?.includes("How accurate is it?"))?.scrollIntoView({ behavior: "smooth", block: "center" }));
+await sleep(900);
 await caption("Measured on a public ground truth: 12 of 12 seeded bugs, 0 false alarms. semgrep finds 10, njsscan 6.", 4800);
-await caption("Built with Kiro specs, steering and hooks. A hook makes FrankenStack audit its own code after every agent edit.", 4800);
+await caption("Built in Kiro: specs before code, scoped steering, and hooks that make the agent pass FrankenStack before it can push.", 5200);
 await card("FrankenStack", "frankenstack-phi.vercel.app  ·  github.com/hackiiitb/frankenstack  ·  #KiroweenHackathon26", 4500);
 await caption("", 200);
 
