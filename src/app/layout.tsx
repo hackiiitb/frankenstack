@@ -5,6 +5,9 @@ import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
+/** Render per request so every response carries a fresh CSP nonce (see src/middleware.ts). */
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "FrankenStack · SaaS Builder & Production-Readiness Workbench",
   description:
