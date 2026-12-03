@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { analyzeDirectory } from "@/lib/analyzer";
-import { MARKER, filterToChanged, gateFails, renderComment } from "./pr-review";
+import { MARKER, filterToChanged, gateFails, renderComment, skippedChanged } from "./pr-review";
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fs-pr-"));
@@ -22,6 +22,7 @@ import { MARKER, filterToChanged, gateFails, renderComment } from "./pr-review";
   ok("gate fails at high for command injection", gateFails(shown, "high"));
   ok("gate never fails with fail-on never", !gateFails(shown, "never"));
   ok("clean change set renders the one-line message", renderComment(report, [], { changedOnly: true }).includes("no findings in the files this PR changes"));
+  ok("skipped example paths are named in the comment", renderComment(report, [], { changedOnly: true, skipped: skippedChanged(["examples/a.js", "src/x.ts"]) }).includes("`examples/a.js`"));
   fs.rmSync(dir, { recursive: true, force: true });
   process.exitCode = failed ? 1 : 0;
 })();

@@ -247,7 +247,7 @@ const CODE_RULES: CodeRule[] = [
   { id: "security.sql-injection", re: /\.(query|execute|raw|unsafe|\$queryRawUnsafe|\$executeRawUnsafe)\(\s*`[^`]*\$\{|\$(queryRaw|executeRaw)Unsafe\(/g, severity: "high", category: "database", confidence: "medium",
     title: "SQL built with string interpolation", explanation: "User input interpolated into SQL text can change the query (SQL injection).", fix: "Use parameterized queries ($1 placeholders, tagged templates like sql`...`, or the ORM's query builder).", reference: "CWE-89" },
   { id: "security.command-injection", re: /\b(exec|execSync|spawnSync)\(\s*(`[^`]*\$\{|["'][^"']*["']\s*\+)/g, severity: "high", category: "security", confidence: "medium",
-    title: "Shell command built with string interpolation", explanation: "Interpolated values can inject extra shell commands.", fix: "Use execFile/spawn with an argument array and never pass user input to a shell.", reference: "CWE-78" },
+    title: "Shell command built from strings", explanation: "Interpolated values can inject extra shell commands.", fix: "Use execFile/spawn with an argument array and never pass user input to a shell.", reference: "CWE-78" },
   { id: "security.eval", codeOnly: true, re: /\beval\(|new Function\(/g, severity: "medium", category: "security", confidence: "low",
     title: "Dynamic code execution (eval / new Function)", explanation: "Evaluating strings as code turns any injection into remote code execution.", fix: "Remove eval; parse data with JSON.parse or a real parser.", reference: "CWE-95" },
   { id: "frontend.unsafe-html", re: /dangerouslySetInnerHTML|v-html=|\{@html\s/g, severity: "medium", category: "frontend", confidence: "medium", unless: /DOMPurify|sanitize-html|sanitize\(|xss\(/,

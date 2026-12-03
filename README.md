@@ -16,6 +16,24 @@ plus an analyzer your AI agent can call over MCP.
 5. **DevOps & FinOps** → turn on the budget alarm, idle guard and CI checks → **GO, 100/100** → **Download production starter**.
 6. **Analyze existing app** → *Try a deliberately vulnerable repo* → **Analyze app**.
 
+## Review every pull request
+
+```yaml
+# .github/workflows/frankenstack.yml
+on: pull_request
+permissions: { contents: read, pull-requests: write }
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: hackiiitb/frankenstack@main
+        with: { fail-on: high }   # critical | high | medium | low | never
+```
+
+The analysis runs on the runner; your code is never sent anywhere. One comment per PR, updated in place, with line links and the agent brief. See it on a real PR: [#1](https://github.com/hackiiitb/frankenstack/pull/1).
+
 ## Accuracy
 
 | Tool | Seeded bugs found (cr0hn/vulnerable-node `sast/seeds`) | False alarms |

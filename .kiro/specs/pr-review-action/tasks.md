@@ -13,7 +13,8 @@
   - `action.yml` with inputs, node setup, dependency install in the action path, changed-file list, gate exit code
   - _Requirements: 1.1, 1.2_
 
-- [ ] 4. Real pull request
+- [x] 4. Real pull request
   - Workflow on this repo; a PR adding a vulnerable example receives the comment and fails at `fail-on: high`
   - README usage section
+  - Found on the first real run: the demo file sat in `examples/`, which the rules skip, and the comment said "no findings" without saying why. The comment now names changed files the rules skip.
   - _Requirements: 1.1, 3.1, 4.1_

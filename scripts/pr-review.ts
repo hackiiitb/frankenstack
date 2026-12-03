@@ -29,7 +29,12 @@ export function gateFails(findings: Finding[], failOn: string): boolean {
   return findings.some((f) => ORDER.indexOf(f.severity) <= (limit < 0 ? 0 : limit));
 }
 
-export function renderComment(report: AnalysisReport, shown: Finding[], opts: { changedOnly: boolean; repoUrl?: string; sha?: string }): string {
+/** Changed files the security rules intentionally skip (tests, fixtures, examples). */
+export function skippedChanged(changed: string[] | null): string[] {
+  return (changed ?? []).filter((p) => /(^|\/)(__tests__|tests?|spec|fixtures?|mocks?|examples?|e2e)\//i.test(p) || /\.(test|spec)\.[jt]sx?$/.test(p));
+}
+
+export function renderComment(report: AnalysisReport, shown: Finding[], opts: { changedOnly: boolean; repoUrl?: string; sha?: string; skipped?: string[] }): string {
   const actionable = shown.filter((f) => f.severity !== "info");
   const counts = ORDER.filter((s) => s !== "info").map((s) => [s, actionable.filter((f) => f.severity === s).length] as const).filter(([, n]) => n > 0);
   const scope = opts.changedOnly ? "in the files this PR changes" : "in the repository";
@@ -47,6 +52,7 @@ export function renderComment(report: AnalysisReport, shown: Finding[], opts: { 
   } else {
     lines.push(`Nothing at medium or above ${scope}. Repository readiness: ${report.score}/100 (${report.verdict.toUpperCase()}).`);
   }
+  if (opts.skipped?.length) lines.push("", `Not reviewed by the code rules (test, fixture or example paths): ${opts.skipped.slice(0, 10).map((p) => `\`${p}\``).join(", ")}${opts.skipped.length > 10 ? ` and ${opts.skipped.length - 10} more` : ""}.`);
   lines.push("", "<details><summary>Agent brief (point your coding agent at this)</summary>", "", report.agentBrief, "", "</details>");
   return lines.join("\n");
 }
@@ -60,7 +66,7 @@ async function main() {
   const shown = filterToChanged(report.findings, changed);
   const repoUrl = process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}` : undefined;
   const sha = process.env.FS_HEAD_SHA || process.env.GITHUB_SHA;
-  const body = renderComment(report, shown, { changedOnly: Boolean(changed), repoUrl, sha });
+  const body = renderComment(report, shown, { changedOnly: Boolean(changed), repoUrl, sha, skipped: skippedChanged(changed) });
 
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${body.replace(MARKER, "")}\n`);
   if (args.includes("--dry-run")) console.log(body);
