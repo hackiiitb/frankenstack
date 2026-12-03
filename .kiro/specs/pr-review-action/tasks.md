@@ -5,7 +5,7 @@
   - `--dry-run` prints the comment; fixture check in `npm test`
   - _Requirements: 2.1, 2.2, 2.3, 3.2, 3.3, 4.1, 4.2, 5.1_
 
-- [ ] 2. Sticky comment
+- [x] 2. Sticky comment
   - Find the marker comment through the GitHub REST API and update it, else create it; warn on permission errors
   - _Requirements: 1.3, 3.1_
 
