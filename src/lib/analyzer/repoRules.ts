@@ -252,7 +252,7 @@ const CODE_RULES: CodeRule[] = [
     title: "Raw HTML rendered without a sanitizer", explanation: "If this HTML contains user content, it allows stored XSS.", fix: "Sanitize with DOMPurify (or render text instead of HTML).", reference: "CWE-79" },
   { id: "security.insecure-cookie", re: /\b(cookies\(\)\.set|res\.cookie|setCookie)\(/g, severity: "low", category: "security", confidence: "low", unless: /httpOnly\s*:\s*true/i,
     title: "Cookie set without httpOnly", explanation: "Session cookies readable by JavaScript can be stolen through XSS.", fix: "Set httpOnly: true, secure: true and sameSite: 'lax' (or 'strict') on session cookies.", reference: "CWE-1004" },
-  { id: "security.hardcoded-secret", re: /\b(?:session_?secret|cookie_?secret|jwt_?secret|secret_?key|client_?secret|api_?key|password|passwd)["']?\s*[:=]\s*["'](?![^"']*(?:example|your|change|xxx|placeholder|process\.env|\$\{))[^"'\s]{8,}["']/gi, severity: "high", category: "security", confidence: "medium",
+  { id: "security.hardcoded-secret", re: /\b(?:session_?secret|cookie_?secret|jwt_?secret|secret_?key|client_?secret|api_?key|password|passwd)["']?\s*[:=]\s*["'](?![^"']*(?:example|your|change|xxx|placeholder|process\.env|\$\{))[^"'\s:/]{8,}["']/gi, severity: "high", category: "security", confidence: "medium",
     title: "Credential hardcoded in source", explanation: "A secret value is written directly in code, so it ships in git history and every build.", fix: "Read it from an environment variable or secret manager, rotate the current value, and fail fast at startup if it is missing.", reference: "CWE-798" },
   { id: "database.nosql-injection", re: /\$where\b|\.(find|findOne|update|updateOne|deleteOne|deleteMany|aggregate)\(\s*(req|request)\.(body|query|params)\b/g, severity: "high", category: "database", confidence: "medium",
     title: "Query built directly from request data (NoSQL injection)", explanation: "Passing request objects (or $where) to MongoDB lets clients inject operators like {\"$ne\": null} to bypass filters.", fix: "Validate and pick explicit fields, cast types, and never use $where with user input (use mongo-sanitize or schema validation).", reference: "CWE-943" },
@@ -272,7 +272,7 @@ export function ruleCode(ctx: Ctx): Finding[] {
       if (r.unless?.test(f.content)) continue;
       const m = r.re.exec(f.content);
       r.re.lastIndex = 0;
-      if (!m) continue;
+      if (!m || f.content[m.index - 1] === "\\") continue;
       const raw = excerpt(f.content, m.index);
       const evidence = r.id === "security.hardcoded-secret" ? raw.replace(/([:=]\s*)(["'])([^"']{8,})\2/g, (_m, pre: string, q: string, v: string) => `${pre}${q}${mask(v)}${q}`) : raw;
       out.push({ rule: r.id, severity: r.severity, category: r.category, confidence: r.confidence, title: r.title, location: f.path, line: lineOf(f.content, m.index), evidence, explanation: r.explanation, fix: r.fix, reference: r.reference });

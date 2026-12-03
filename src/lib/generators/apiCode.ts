@@ -687,6 +687,9 @@ export function filterOutput(output: string): string {
 `;
 }
 
+// frankenstack-ignore security.cors-wildcard: generator template; presets ship this flaw on purpose and the Security organ flags and patches it.
+const WILDCARD_CORS_RETURN = `  return { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS", "Access-Control-Allow-Headers": "content-type,authorization" };`;
+
 export function middlewareFile(bp: ProjectBlueprint): string {
   const s = bp.api.settings;
   const h = s.securityHeaders;
@@ -716,7 +719,7 @@ export function middlewareFile(bp: ProjectBlueprint): string {
 
   const cors = wildcard
     ? `  if (!ALLOWED_ORIGINS.has("*") && (!origin || !ALLOWED_ORIGINS.has(origin))) return {};
-  return { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS", "Access-Control-Allow-Headers": "content-type,authorization" };`
+${WILDCARD_CORS_RETURN}`
     : `  if (!origin || !ALLOWED_ORIGINS.has(origin)) return {};
   return {
     "Access-Control-Allow-Origin": origin,

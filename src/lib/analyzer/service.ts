@@ -1,4 +1,5 @@
 /** Request handling shared by the REST API and the MCP endpoint: auth, rate limits, input checks. */
+import { z } from "zod";
 import { AnalysisError, analyzeRepo, analyzeWebsite, type AnalysisReport } from "@/lib/analyzer";
 
 export interface AnalyzeInput {
@@ -40,18 +41,22 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+const target = z.string().trim().min(1).max(500).optional().or(z.literal("").transform(() => undefined));
+
+/** Request body for both the REST API and MCP tools. Unknown fields are rejected. */
+export const analyzeInputSchema = z
+  .strictObject({ repo: target, url: target, checkDependencies: z.boolean().optional() })
+  .refine((v) => Boolean(v.repo || v.url), { message: "Provide `repo` (GitHub owner/repo or URL), `url` (live website), or both." });
+
 export function parseInput(raw: unknown): AnalyzeInput {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new AnalysisError("Body must be a JSON object with `repo` and/or `url`.");
-  const o = raw as Record<string, unknown>;
-  const str = (v: unknown, name: string) => {
-    if (v === undefined || v === null || v === "") return undefined;
-    if (typeof v !== "string" || v.length > 500) throw new AnalysisError(`\`${name}\` must be a string under 500 characters.`);
-    return v.trim();
-  };
-  const input: AnalyzeInput = { repo: str(o.repo, "repo"), url: str(o.url, "url") };
-  if (typeof o.checkDependencies === "boolean") input.checkDependencies = o.checkDependencies;
-  if (!input.repo && !input.url) throw new AnalysisError("Provide `repo` (GitHub owner/repo or URL), `url` (live website), or both.");
-  return input;
+  const parsed = analyzeInputSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const where = issue?.path.length ? `\`${issue.path.join(".")}\`: ` : "";
+    throw new AnalysisError(issue?.code === "unrecognized_keys" ? `Unknown field(s): ${issue.keys.join(", ")}. Allowed: repo, url, checkDependencies.` : `${where}${issue?.message ?? "Invalid request body."}`);
+  }
+  const { repo, url, checkDependencies } = parsed.data;
+  return { repo, url, checkDependencies };
 }
 
 export interface AnalyzeResult {

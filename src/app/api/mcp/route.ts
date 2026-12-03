@@ -4,6 +4,7 @@
  * Optional headers: Authorization (when FRANKENSTACK_API_KEYS is set), X-GitHub-Token (private repos).
  */
 import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
 import { checkApiKey, checkRate, clientId, combinedBrief, errorMessage, parseInput, runAnalysis } from "@/lib/analyzer/service";
 
 export const runtime = "nodejs";
@@ -61,7 +62,16 @@ const TOOLS = [
 ];
 
 type Id = string | number | null;
-interface RpcRequest { jsonrpc: "2.0"; id?: Id; method: string; params?: Record<string, unknown> }
+
+/** JSON-RPC 2.0 envelope. Tool arguments are validated again by the analyzer's own schema. */
+const rpcSchema = z.strictObject({
+  jsonrpc: z.literal("2.0"),
+  id: z.union([z.string().max(200), z.number(), z.null()]).optional(),
+  method: z.string().min(1).max(100),
+  params: z.record(z.string(), z.unknown()).optional(),
+});
+const bodySchema = z.union([rpcSchema, z.array(rpcSchema).min(1).max(10)]);
+type RpcRequest = z.infer<typeof rpcSchema>;
 
 const ok = (id: Id, result: unknown) => ({ jsonrpc: "2.0", id, result });
 const fail = (id: Id, code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
@@ -69,7 +79,10 @@ const fail = (id: Id, code: number, message: string) => ({ jsonrpc: "2.0", id, e
 async function callTool(name: string, args: Record<string, unknown>, req: NextRequest) {
   const retry = checkRate(clientId(req));
   if (retry !== null) return { isError: true, content: [{ type: "text", text: `Rate limit exceeded. Retry in ${retry} s.` }] };
-  const map: Record<string, unknown> = { checkDependencies: args.check_dependencies };
+  const known = ["repo", "url", "check_dependencies"];
+  const extra = Object.keys(args).filter((k) => !known.includes(k));
+  if (extra.length) return { isError: true, content: [{ type: "text", text: `Unknown argument(s): ${extra.join(", ")}.` }] };
+  const map: Record<string, unknown> = args.check_dependencies === undefined ? {} : { checkDependencies: args.check_dependencies };
   if (name === "analyze_repository") map.repo = args.repo;
   else if (name === "analyze_website") map.url = args.url;
   else if (name === "analyze_saas") Object.assign(map, { repo: args.repo, url: args.url });
@@ -124,11 +137,10 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json(fail(null, -32700, "Parse error"), { status: 400 });
   }
-  const batch = Array.isArray(body);
-  const messages = (batch ? body : [body]) as RpcRequest[];
-  if (messages.length === 0 || messages.length > 10 || messages.some((m) => !m || m.jsonrpc !== "2.0" || typeof m.method !== "string")) {
-    return NextResponse.json(fail(null, -32600, "Invalid Request"), { status: 400 });
-  }
+  const parsed = bodySchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json(fail(null, -32600, "Invalid Request"), { status: 400 });
+  const batch = Array.isArray(parsed.data);
+  const messages: RpcRequest[] = Array.isArray(parsed.data) ? parsed.data : [parsed.data];
   const replies = (await Promise.all(messages.map((m) => handle(m, req)))).filter((r): r is object => r !== null);
   if (replies.length === 0) return new Response(null, { status: 202 });
   return NextResponse.json(batch ? replies : replies[0], { headers: { "Cache-Control": "no-store" } });

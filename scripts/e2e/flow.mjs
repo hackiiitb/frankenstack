@@ -91,7 +91,7 @@ for (const preset of ["CareVault", "SupportPilot"]) {
 
 await t.nav("Idea Workbench");
 const ta = await page.$("textarea");
-await ta.click({ clickCount: 3 }); await page.keyboard.press("Backspace");
+await ta.click({ count: 3 }); await page.keyboard.press("Backspace");
 await ta.type("Course marketplace where instructors sell lessons to students");
 await t.click("button", "Stitch Blueprint"); await sleep(800);
 ok("workbench: stitch builds a new blueprint", (await t.has("courses")) && (await t.has("enrollments")));

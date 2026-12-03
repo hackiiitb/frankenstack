@@ -28,7 +28,11 @@ export async function open() {
     async click(sel, label, exact = false) {
       for (const h of await page.$$(sel)) {
         const s = (await h.evaluate((el) => el.textContent ?? "")).trim();
-        if (exact ? s === label : s.includes(label)) { await h.click(); await sleep(350); return true; }
+        if (exact ? s === label : s.includes(label)) {
+          // Center first so a toast in the corner cannot sit over the target.
+          await h.evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await h.click(); await sleep(350); return true;
+        }
       }
       return false;
     },
@@ -38,7 +42,7 @@ export async function open() {
         const id = await h.evaluate((el) => el.id);
         const l = await page.$eval(`label[for="${id}"]`, (x) => x.textContent ?? "").catch(() => "");
         if (!l.startsWith(label)) continue;
-        if (((await h.evaluate((el) => el.getAttribute("aria-checked"))) === "true") !== want) { await h.click(); await sleep(350); }
+        if (((await h.evaluate((el) => el.getAttribute("aria-checked"))) === "true") !== want) { await h.evaluate((el) => el.scrollIntoView({ block: "center" })); await h.click(); await sleep(350); }
         return true;
       }
       return false;

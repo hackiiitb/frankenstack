@@ -316,7 +316,7 @@ export function Shell({ active, onNavigate, children }: { active: OrganKey; onNa
               );
             })}
           </div>
-          <div className="mx-auto max-w-[1360px] px-4 py-8 lg:px-10">{children}</div>
+          <div className="mx-auto max-w-[1360px] px-4 pb-32 pt-8 lg:px-10">{children}</div>
         </main>
       </div>
 

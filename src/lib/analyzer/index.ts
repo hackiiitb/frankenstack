@@ -9,6 +9,25 @@ import type { AnalysisReport, Finding } from "@/lib/analyzer/types";
 export { AnalysisError } from "@/lib/analyzer/types";
 export type { AnalysisReport, Finding } from "@/lib/analyzer/types";
 
+/**
+ * A confirmed false positive is silenced with a comment on the same line or the
+ * line above: `// frankenstack-ignore <rule-id>: <reason>`. A reason is required,
+ * and every suppression is still listed in the report.
+ */
+function applySuppressions(findings: Finding[], files: Array<{ path: string; content: string }>) {
+  const kept: Finding[] = [];
+  const suppressed: Finding[] = [];
+  const lines = new Map(files.map((f) => [f.path, f.content.split("\n")]));
+  for (const f of findings) {
+    const src = f.line ? lines.get(f.location) : undefined;
+    const near = src ? [src[f.line! - 1], src[f.line! - 2]].join("\n") : "";
+    const m = /frankenstack-ignore\s+([a-z0-9.-]+)\s*:\s*\S/.exec(near);
+    if (m && (m[1] === f.rule || f.rule.startsWith(`${m[1]}.`))) suppressed.push(f);
+    else kept.push(f);
+  }
+  return { kept, suppressed };
+}
+
 function finish(base: Omit<AnalysisReport, "agentBrief" | "score" | "verdict" | "categories">, cats: Parameters<typeof scoreFindings>[1]): AnalysisReport {
   const findings = sortFindings(base.findings);
   const scored = scoreFindings(findings, cats);
@@ -20,7 +39,7 @@ export async function analyzeRepo(repo: string, opts: { githubToken?: string; ch
   const t0 = Date.now();
   const snap = await loadRepo(repo, opts.githubToken);
   const ctx = buildCtx(snap);
-  const findings: Finding[] = REPO_RULES.flatMap((rule) => rule(ctx));
+  const { kept: findings, suppressed } = applySuppressions(REPO_RULES.flatMap((rule) => rule(ctx)), snap.files);
   const limitations = [
     "Runtime behaviour: nothing was executed, so logic bugs, broken flows and performance under load are not covered.",
     "Authorization logic inside handlers (e.g. checking the record belongs to the caller) is not verified, only that some auth check exists.",
@@ -33,12 +52,13 @@ export async function analyzeRepo(repo: string, opts: { githubToken?: string; ch
     depsChecked = deps.checked;
     if (deps.note) limitations.push(deps.note);
   }
+  if (suppressed.length) limitations.push(`${suppressed.length} finding${suppressed.length === 1 ? "" : "s"} suppressed by frankenstack-ignore comments: ${suppressed.map((f) => `${f.rule} at ${f.location}:${f.line}`).join("; ")}.`);
   if (snap.truncated) limitations.push(`Only the first ${snap.files.length} text files were analyzed (repository is very large).`);
   if (!ctx.stack.has("Node.js")) limitations.push("Most rules target JavaScript/TypeScript projects; other languages get secrets, Docker, CI and SQL checks only.");
   const report = finish(
     {
       kind: "repo", target: `github.com/${snap.ref.owner}/${snap.ref.repo}@${snap.ref.ref}`, analyzedAt: new Date().toISOString(), durationMs: 0,
-      stack: [...ctx.stack], stats: { filesAnalyzed: snap.files.length, filesSkipped: snap.skipped, apiRoutes: apiFiles(ctx).length, dependenciesChecked: depsChecked },
+      stack: [...ctx.stack], stats: { filesAnalyzed: snap.files.length, filesSkipped: snap.skipped, apiRoutes: apiFiles(ctx).length, dependenciesChecked: depsChecked, suppressed: suppressed.length },
       findings, limitations,
     },
     ["security", "api", "database", "dependencies", "devops", "frontend"],
