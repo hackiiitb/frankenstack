@@ -44,6 +44,23 @@ findings were false positives, and one was the scanner matching the regex in its
 definition. Each became a rule fix or a documented suppression, and the self-audit hook now catches that kind
 of thing on the next edit.
 
+## Stitching the two halves
+
+The analyzer and the five tools started as two separate products. The last feature joined them: one
+button reconstructs an analyzed repo as a blueprint, with its SQL tables and their real RLS state, its
+route handlers with the auth and validation gaps the analyzer found, and its Docker and CI setup. The
+organs then work on the real app. I built this one spec-first in Kiro: the requirements, design and
+tasks were committed before any code, then one commit per task. The first real import, of an Express
+app, found zero routes because I had only handled Next.js; that became a new line in the task list and
+a fix in the next commit.
+
+## On every pull request
+
+The same analyzer ships as a GitHub Action. It runs on the CI runner, so code never leaves it, and
+keeps one comment on the PR updated with line links and the agent brief. On its first real PR it said
+"no findings" for a file full of bugs, because the file sat in an `examples/` folder the rules skip on
+purpose. The comment now says which changed files it skipped and why.
+
 ## Measuring instead of claiming
 
 A scanner that says "12 issues found" proves nothing. The cr0hn/vulnerable-node project publishes a

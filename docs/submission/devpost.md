@@ -39,23 +39,38 @@ build.
 **Analyze mode.** Already built your app? Point FrankenStack at the GitHub repo and/or live URL. It
 returns findings with file and line, masked evidence, a plain-English reason and a fix, as a task
 list written for an AI coding agent. The same checks run as an MCP server (`analyze_repository`,
-`analyze_website`, `analyze_saas`) and a REST API, and ship as an installable Kiro Power.
+`analyze_website`, `analyze_saas`, `import_blueprint`) and a REST API, and ship as an installable Kiro
+Power.
+
+**The two halves are stitched.** One click, *Open in the organs*, reconstructs the analyzed repo as a
+blueprint: tables from its SQL migrations (with their real RLS state), routes from its Next.js or
+Express handlers (with auth, validation and rate-limit flags from the findings), env keys from
+`.env.example` (never values), and its Docker, CI and Terraform setup. All five organs then work on
+the real app. Importing cr0hn/vulnerable-node gives 6 tables with RLS off and 31 routes at 58/100;
+auto-patch takes it to 90.
+
+**On every pull request.** `uses: hackiiitb/frankenstack@main` reviews the PR on the runner (code never
+leaves it), keeps one comment updated with line links and the agent brief, and fails the check at the
+severity you choose. See it on a real PR: https://github.com/hackiiitb/frankenstack/pull/1
 
 ## How we built it with Kiro
 
 - **Agent chat in phases**: engines, shared state, then each organ, with each phase verified by real
   runs (strict type checks, a headless-browser walkthrough, building every exported starter) before
   the next began.
-- **Specs** (`.kiro/specs/`) for the stitched blueprint and the existing-app analyzer: EARS
-  requirements, a design with sequence diagrams, and task lists. They were written after the code to
-  pin down what it must keep doing.
+- **Specs** (`.kiro/specs/`). The first two (stitched blueprint, analyzer) were written after the code to
+  pin down what it must keep doing. The last two features were built spec-first: `import-existing-app`
+  and `pr-review-action` each have their spec committed before any code, then one commit per task. Both
+  task lists record what real runs changed (Express support after the first real import found no
+  routes; naming skipped files after the first real PR said "no findings" without saying why).
 - **Steering** (`.kiro/steering/`): product rules, tech conventions and a definition of done
   (always included); a design-system file that only loads for UI files and pulls in `DESIGN.md`; and
   analyzer-rule standards that only load for analyzer files.
 - **Hooks** (`.kiro/hooks/frankenstack-guards.json`): after every agent edit, FrankenStack audits the
   file the agent just changed; analyzer edits re-run the public benchmark; engine edits re-run the
   test suite; UI edits trigger a design-system review prompt; and the agent cannot stop until
-  typecheck and lint pass. The project is guarded by itself.
+  typecheck and lint pass. A PreToolUse hook blocks the agent's `git push` (exit code 2) while the
+  self-audit has high or critical findings. The project is guarded by itself.
 - **MCP**: FrankenStack is an MCP server, verified with the official MCP Inspector, and Kiro calls it
   on its own repo.
 - **Powers**: `power/frankenstack/` packages the MCP server, instructions and steering for fixing

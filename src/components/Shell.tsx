@@ -61,6 +61,38 @@ function Logo() {
   );
 }
 
+/**
+ * The one authored moment (DESIGN.md): when the blueprint first reaches GO, a current runs along the
+ * header seam and the creature is pronounced alive. It plays once per crossing and rests.
+ */
+function useAliveMoment(verdict: string, revision: number) {
+  const prev = useRef<string | null>(null);
+  const [aliveAt, setAliveAt] = useState<number | null>(null);
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = verdict;
+    if (before && before !== "go" && verdict === "go") setAliveAt(revision);
+  }, [verdict, revision]);
+  // Its own timer, so later changes to the blueprint cannot cancel the dismissal.
+  useEffect(() => {
+    if (aliveAt === null) return;
+    const t = setTimeout(() => setAliveAt(null), 3200);
+    return () => clearTimeout(t);
+  }, [aliveAt]);
+  return aliveAt;
+}
+
+function AliveBanner({ name }: { name: string }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-full z-30" role="status" aria-live="polite">
+      <div className="alive-current h-[2px] w-full" aria-hidden />
+      <div className="mx-auto mt-3 w-fit animate-rise rounded-md border border-emerald-400/40 bg-ash-900 px-4 py-2 text-sm text-ash-50 shadow-[0_12px_28px_-8px_rgb(0_0_0/0.6)]">
+        <span className="font-semibold text-emerald-300">It&apos;s alive.</span> {name} cleared every blocker and is ready to ship.
+      </div>
+    </div>
+  );
+}
+
 /** Tracks which organ scores moved on the last change, for the seam highlight. */
 function useScoreSeams(categories: Array<{ key: string; score: number }>, revision: number) {
   const prev = useRef<Record<string, number> | null>(null);
@@ -200,6 +232,7 @@ export function Shell({ active, onNavigate, children }: { active: OrganKey; onNa
   const [exporting, setExporting] = useState(false);
   const verdict = VERDICT[readiness.verdict] ?? { label: "NO-GO", tone: "bad" as Tone };
   const seams = useScoreSeams(readiness.categories, blueprint.revision);
+  const alive = useAliveMoment(readiness.verdict, blueprint.revision);
   const scoreFor = (key: OrganKey): number | null => (key === "workbench" ? null : readiness.categories.find((c) => c.key === key)?.score ?? null);
 
   const exportZip = async () => {
@@ -220,6 +253,7 @@ export function Shell({ active, onNavigate, children }: { active: OrganKey; onNa
         Skip to content
       </a>
       <header className="sticky top-0 z-40 border-b border-ash-800 bg-ash-950">
+        {alive !== null && <AliveBanner key={alive} name={blueprint.name} />}
         <div className="flex h-14 items-center gap-4 px-4 lg:px-5">
           <Logo />
           <span className="hidden h-5 w-px bg-ash-800 md:block" aria-hidden />

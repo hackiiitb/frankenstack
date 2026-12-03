@@ -66,6 +66,10 @@ await t.nav("DevOps & FinOps");
 ok("devops: brief + FinOps render", (await t.has("Go / No-Go risk brief")) && (await t.has("FinOps cost estimator")));
 for (const l of ["Budget alarm", "Idle-resource guard", "Non-root runtime user", "Typecheck", "Tests", "Security check"]) await t.toggle(l, true);
 ok("devops: reaches GO", (await t.verdict()) === "GO", `score ${await t.score()}`);
+ok("GO crossing plays the alive moment once", await t.has("It's alive."));
+await page.screenshot({ path: "/tmp/frankenstack-shots/alive.png" });
+await sleep(3600);
+ok("alive moment rests afterwards", !(await t.has("It's alive.")));
 ok("devops: idle guard shows savings", /guard saves\s*\$[1-9]/i.test(await t.text()));
 
 await t.click("button", "Download production starter"); await sleep(2500);

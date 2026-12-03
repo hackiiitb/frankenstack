@@ -1,6 +1,6 @@
 {
   "benchmark": "cr0hn/vulnerable-node sast/seeds",
-  "ranAt": "2026-12-03T13:27:54.690Z",
+  "ranAt": "2026-12-03T14:19:12.273Z",
   "frankenstack": {
     "tp": 12,
     "fn": 0,

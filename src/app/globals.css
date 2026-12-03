@@ -177,9 +177,31 @@
     animation: flow 1.6s linear infinite;
   }
 
+  /* GO crossing: a single pulse of current along the header seam. */
+  .alive-current {
+    background-image: linear-gradient(90deg, transparent 0%, rgb(var(--copper)) 42%, #fdf3ea 50%, #34d399 58%, transparent 100%);
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    animation: current 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1 both;
+  }
+
   /* A value that just changed because another organ acted. */
   .just-changed {
     animation: seam 1.2s cubic-bezier(0.16, 1, 0.3, 1) 1;
+  }
+}
+
+@keyframes current {
+  0% {
+    background-position: -40% 0;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    background-position: 140% 0;
+    opacity: 0;
   }
 }
 

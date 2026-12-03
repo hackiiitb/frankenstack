@@ -45,6 +45,17 @@
       }
     },
     {
+      "name": "block-push-on-findings",
+      "description": "Blocks the agent's git push while FrankenStack's self-audit has high or critical findings (exit code 2 blocks the tool call).",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/guard-push.mjs"
+      },
+      "timeout": 150
+    },
+    {
       "name": "definition-of-done",
       "description": "Before the agent stops, the project must still typecheck and lint.",
       "trigger": "Stop",

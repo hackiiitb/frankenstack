@@ -45,6 +45,12 @@ One family of each: `Button` (primary, secondary, ghost, danger), `Panel`, `Badg
 
 Modals only where focus must be protected (BYOK key, reset confirmation).
 
+## The one authored moment
+
+When the blueprint first crosses into GO, a single pulse of current runs along the header seam and a
+banner says "It's alive." It plays once per crossing, rests after about three seconds, and is skipped
+under `prefers-reduced-motion`. Nothing else on the page performs.
+
 ## Motion
 
 150 to 250 ms, ease-out, for state changes only. One authored moment: the suture flash when a change ripples across organs. Data-flow dashes in the architecture diagram show request direction. Everything rests under `prefers-reduced-motion`.

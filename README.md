@@ -14,7 +14,7 @@ plus an analyzer your AI agent can call over MCP.
 3. Same page → **Verify Chain** → **Simulate Tamper** → **Verify Chain**: it names the exact tampered entry.
 4. **DB Time-Traveler** → *Add NOT NULL column without default* (Downtime Risk) → switch pending migrations to **Zero-downtime**.
 5. **DevOps & FinOps** → turn on the budget alarm, idle guard and CI checks → **GO, 100/100** → **Download production starter**.
-6. **Analyze existing app** → *Try a deliberately vulnerable repo* → **Analyze app**.
+6. **Analyze existing app** → type `cr0hn/vulnerable-node` → **Analyze app** → **Open in the organs**. Its real tables and routes are now in every organ: dry-run migrations on its schema, auto-patch its RLS gaps.
 
 ## Review every pull request
 
@@ -50,7 +50,8 @@ Held out (the same project's shop code, never tuned on): 11 of 12 documented vul
 | --- | --- | --- |
 | Specs | `.kiro/specs/stitched-blueprint`, `.kiro/specs/existing-app-analyzer` | EARS requirements, design, task lists |
 | Steering | `.kiro/steering/` | Product rules and definition of done (always); design system for UI files; rule-writing standards for analyzer files |
-| Hooks | `.kiro/hooks/frankenstack-guards.json` | Self-audit of each file the agent edits, benchmark on rule edits, tests on engine edits, design review on UI edits, typecheck + lint before the agent stops |
+| Hooks | `.kiro/hooks/frankenstack-guards.json` | Self-audit of each file the agent edits, benchmark on rule edits, tests on engine edits, design review on UI edits, **blocks `git push` while the audit has high/critical findings** (PreToolUse, exit 2), typecheck + lint before the agent stops |
+| Spec-driven history | `git log -- .kiro/specs/import-existing-app .kiro/specs/pr-review-action` | Each feature's spec was committed before its code, then one commit per task |
 | MCP | `/api/mcp` | FrankenStack is an MCP server your agent calls |
 | Powers | `power/frankenstack/` | Install from this repo URL: Powers panel → Add Custom Power → Import from repository URL |
 
