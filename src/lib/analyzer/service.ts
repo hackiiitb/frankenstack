@@ -1,11 +1,14 @@
 /** Request handling shared by the REST API and the MCP endpoint: auth, rate limits, input checks. */
 import { z } from "zod";
-import { AnalysisError, analyzeRepo, analyzeWebsite, type AnalysisReport } from "@/lib/analyzer";
+import { AnalysisError, analyzeAndImport, analyzeRepo, analyzeWebsite, type AnalysisReport } from "@/lib/analyzer";
+import type { ProjectBlueprint } from "@/types/blueprint";
 
 export interface AnalyzeInput {
   repo?: string;
   url?: string;
   checkDependencies?: boolean;
+  /** Also reconstruct the repo as a ProjectBlueprint for the five organs. */
+  importBlueprint?: boolean;
 }
 
 const WINDOW_MS = 60_000;
@@ -77,7 +80,7 @@ const target = z.string().trim().min(1).max(500).optional().or(z.literal("").tra
 
 /** Request body for both the REST API and MCP tools. Unknown fields are rejected. */
 export const analyzeInputSchema = z
-  .strictObject({ repo: target, url: target, checkDependencies: z.boolean().optional() })
+  .strictObject({ repo: target, url: target, checkDependencies: z.boolean().optional(), importBlueprint: z.boolean().optional() })
   .refine((v) => Boolean(v.repo || v.url), { message: "Provide `repo` (GitHub owner/repo or URL), `url` (live website), or both." });
 
 export function parseInput(raw: unknown): AnalyzeInput {
@@ -85,22 +88,37 @@ export function parseInput(raw: unknown): AnalyzeInput {
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const where = issue?.path.length ? `\`${issue.path.join(".")}\`: ` : "";
-    throw new AnalysisError(issue?.code === "unrecognized_keys" ? `Unknown field(s): ${issue.keys.join(", ")}. Allowed: repo, url, checkDependencies.` : `${where}${issue?.message ?? "Invalid request body."}`);
+    throw new AnalysisError(issue?.code === "unrecognized_keys" ? `Unknown field(s): ${issue.keys.join(", ")}. Allowed: repo, url, checkDependencies, importBlueprint.` : `${where}${issue?.message ?? "Invalid request body."}`);
   }
-  const { repo, url, checkDependencies } = parsed.data;
-  return { repo, url, checkDependencies };
+  const { repo, url, checkDependencies, importBlueprint } = parsed.data;
+  return { repo, url, checkDependencies, importBlueprint };
 }
 
 export interface AnalyzeResult {
   repo?: AnalysisReport;
   website?: AnalysisReport;
+  blueprint?: ProjectBlueprint;
+  importError?: string;
   errors: Array<{ target: string; error: string }>;
 }
 
 export async function runAnalysis(input: AnalyzeInput, githubToken?: string): Promise<AnalyzeResult> {
   const result: AnalyzeResult = { errors: [] };
   const jobs: Array<Promise<void>> = [];
-  if (input.repo) jobs.push(analyzeRepo(input.repo, { githubToken, checkDependencies: input.checkDependencies }).then((r) => void (result.repo = r)).catch((e: unknown) => void result.errors.push({ target: input.repo!, error: errorMessage(e) })));
+  if (input.repo && input.importBlueprint) {
+    jobs.push(
+      analyzeAndImport(input.repo, { githubToken, checkDependencies: input.checkDependencies })
+        .then(({ report, blueprint }) => {
+          result.repo = report;
+          result.blueprint = blueprint;
+        })
+        .catch(async (e: unknown) => {
+          // The import can fail on its own (nothing importable); still return the analysis.
+          result.importError = errorMessage(e);
+          await analyzeRepo(input.repo!, { githubToken, checkDependencies: input.checkDependencies }).then((r) => void (result.repo = r)).catch((err: unknown) => void result.errors.push({ target: input.repo!, error: errorMessage(err) }));
+        }),
+    );
+  } else if (input.repo) jobs.push(analyzeRepo(input.repo, { githubToken, checkDependencies: input.checkDependencies }).then((r) => void (result.repo = r)).catch((e: unknown) => void result.errors.push({ target: input.repo!, error: errorMessage(e) })));
   if (input.url) jobs.push(analyzeWebsite(input.url).then((r) => void (result.website = r)).catch((e: unknown) => void result.errors.push({ target: input.url!, error: errorMessage(e) })));
   const t0 = Date.now();
   await Promise.all(jobs);

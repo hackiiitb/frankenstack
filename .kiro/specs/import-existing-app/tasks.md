@@ -17,13 +17,13 @@
   - Import summary and refusal when nothing importable is found
   - _Requirements: 1.6, 3.3, 4.2_
 
-- [ ] 4. Hand-off and agent access
+- [x] 4. Hand-off and agent access
   - REST `importBlueprint` option, "Open in the organs" button, audit entry
   - MCP `import_blueprint` tool
   - _Requirements: 4.1, 4.4, 5.1_
 
-- [ ] 5. Verification
+- [x] 5. Verification
   - [x] 5.1 Parser fixture checks in `npm test`
   - [x] 5.2 Real-repo imports: nextjs-subscription-payments (RLS on), vulnerable-node (RLS off)
-  - [ ] 5.3 Browser flow: analyze → open in organs → real tables in DB organ
+  - [x] 5.3 Browser flow: analyze → open in organs → real tables in DB organ
   - _Requirements: 1.1, 1.2, 4.1_

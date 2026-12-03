@@ -226,6 +226,15 @@ export function IdeaWorkbench({ onNavigate }: { onNavigate: (key: OrganKey) => v
                 </span>
               ))}
             </div>
+            {blueprint.importSummary && (
+              <div className="rounded-md border border-ash-800 bg-ash-950 p-3 text-xs">
+                <p className="font-medium text-ash-200">Imported from {blueprint.importSummary.source}</p>
+                <p className="mt-1 text-ash-400">
+                  {blueprint.importSummary.tables} tables · {blueprint.importSummary.columns} columns · {blueprint.importSummary.routes} routes · {blueprint.importSummary.envVars} env vars, from {blueprint.importSummary.sqlFiles} SQL files. Open any organ to work on the real app.
+                </p>
+                {blueprint.importSummary.skipped.length > 0 && <p className="mt-1 text-ash-500">Not imported: {blueprint.importSummary.skipped.join(" ")}</p>}
+              </div>
+            )}
             {pending.pending > 0 && (
               <p className="text-xs text-zinc-500">
                 {pending.pending} pending migration{pending.pending > 1 ? "s" : ""}: <span className="text-rose-400">{pending.downtime} downtime</span> · <span className="text-amber-400">{pending.warning} warning</span> · <span className="text-emerald-400">{pending.safe} safe</span>

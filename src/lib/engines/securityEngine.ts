@@ -40,6 +40,7 @@ const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, high: 1, medium:
 const SEVERITY_PENALTY: Record<Severity, number> = { critical: 22, high: 14, medium: 7, low: 3 };
 
 export function routeFile(resource: ApiResource): string {
+  if (resource.sourceFile) return resource.sourceFile;
   return `src/app${resource.path}/route.ts`;
 }
 

@@ -4,16 +4,20 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Github, Globe, Loader2, Plug, ScanSearch, XCircle } from "lucide-react";
 import type { AnalysisReport, Finding } from "@/lib/analyzer/types";
+import type { ProjectBlueprint } from "@/types/blueprint";
+import { useBlueprint } from "@/context/BlueprintContext";
 import bench from "../../benchmark/results.json";
 import { Badge, Button, CodeBlock, CopyButton, EmptyState, OrganHeader, Panel, Score, Segmented, cn, downloadText, inputClass, severityTone } from "@/components/ui";
 
 interface Result {
   repo?: AnalysisReport;
   website?: AnalysisReport;
+  blueprint?: ProjectBlueprint;
+  importError?: string;
   errors: Array<{ target: string; error: string }>;
 }
 
-export function AppAnalyzer() {
+export function AppAnalyzer({ onOpenOrgans }: { onOpenOrgans?: () => void }) {
   const [repo, setRepo] = useState("");
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
@@ -29,7 +33,7 @@ export function AppAnalyzer() {
       const res = await fetch("/api/v1/analyze", {
         method: "POST",
         headers: { "content-type": "application/json", ...(token.trim() ? { "x-github-token": token.trim() } : {}) },
-        body: JSON.stringify({ repo: repo.trim() || undefined, url: url.trim() || undefined, checkDependencies: deps }),
+        body: JSON.stringify({ repo: repo.trim() || undefined, url: url.trim() || undefined, checkDependencies: deps, importBlueprint: Boolean(repo.trim()) }),
       });
       const data = (await res.json()) as Result & { error?: string };
       if (data.error) setError(data.error);
@@ -85,8 +89,37 @@ export function AppAnalyzer() {
       {result?.errors.map((e) => (
         <p key={e.target} className="flex items-center gap-2 rounded-md border border-rose-400/30 bg-rose-500/5 px-4 py-3 text-sm text-rose-200"><AlertTriangle className="h-4 w-4 shrink-0" /> {e.target}: {e.error}</p>
       ))}
+      {result?.blueprint && <ImportCard blueprint={result.blueprint} onOpen={onOpenOrgans} />}
+      {result?.importError && result.repo && <p className="text-xs text-ash-400">Import into the organs was skipped: {result.importError}</p>}
       {reports.length > 0 ? reports.map((r) => <ReportView key={r.target} report={r} />) : !busy && <EmptyState icon={<ScanSearch className="h-6 w-6" />} title="No analysis yet" description="Enter a repo or URL above. Results show here and are returned as JSON and Markdown to agents over the API." />}
     </div>
+  );
+}
+
+/** The bridge between the two halves: the analyzed repo becomes the blueprint every organ works on. */
+function ImportCard({ blueprint, onOpen }: { blueprint: ProjectBlueprint; onOpen?: () => void }) {
+  const { replaceBlueprint, notify } = useBlueprint();
+  const s = blueprint.importSummary;
+  if (!s) return null;
+  const rlsOff = blueprint.tables.filter((t) => !t.rlsEnabled).length;
+  const open = () => {
+    replaceBlueprint(blueprint, { category: "generate", action: `Imported ${s.source}`, detail: `${s.tables} tables, ${s.routes} routes, ${s.envVars} env vars from ${s.sqlFiles} SQL files` });
+    notify(`${blueprint.name} is now the live blueprint. Every organ is working on your real app.`, "good");
+    onOpen?.();
+  };
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-copper-400/40 bg-ash-900 px-5 py-4">
+      <div className="min-w-0">
+        <h3 className="text-[0.9375rem] font-semibold text-ash-50">Open {blueprint.name} in the five organs</h3>
+        <p className="mt-1 text-sm text-ash-400">
+          Reconstructed {s.tables} table{s.tables === 1 ? "" : "s"} ({rlsOff} without RLS), {s.routes} route{s.routes === 1 ? "" : "s"} and {s.envVars} env var{s.envVars === 1 ? "" : "s"}. Dry-run migrations against your real schema, patch your real routes and cost your real stack.
+        </p>
+        {s.skipped.length > 0 && <p className="mt-1 text-2xs text-ash-500">Not imported: {s.skipped.join(" ")}</p>}
+      </div>
+      <Button variant="primary" onClick={open}>
+        <Plug className="h-4 w-4" /> Open in the organs
+      </Button>
+    </section>
   );
 }
 

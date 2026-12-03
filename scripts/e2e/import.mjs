@@ -1,0 +1,26 @@
+// Analyze a real repo, open it in the organs, and check the organs work on the real schema (task 5.3).
+import { BASE, open, sleep } from "./harness.mjs";
+const t = await open();
+const { page, ok } = t;
+await page.goto(`${BASE}#analyze`, { waitUntil: "networkidle0" });
+await sleep(600);
+const [repoInput] = await page.$$("input:not([type=password]):not([type=checkbox])");
+await repoInput.type("cr0hn/vulnerable-node");
+await t.click("button", "Analyze app");
+for (let i = 0; i < 90 && !(await t.has("Open in the organs")); i++) await sleep(1000);
+ok("import card appears after analysis", await t.has("Open in the organs"));
+await t.click("button", "Open in the organs");
+await sleep(900);
+ok("workbench shows the imported source", await t.has("Imported from github.com/cr0hn/vulnerable-node"));
+ok("header names the real repo", (await page.$eval("header", (h) => h.innerText)).includes("vulnerable-node"));
+await t.nav("DB Time-Traveler");
+ok("DB organ shows the real tables", (await t.has("payment_attempts")) && (await t.has("contact_messages")));
+await t.nav("Security Immune");
+const before = await t.score();
+ok("security organ flags the real RLS gaps", await t.has("RLS disabled on public.users"));
+await t.click("button", "Auto-Patch All");
+ok("auto-patch works on the imported app", (await t.score()) > before, `${before} → ${await t.score()}`);
+await page.reload({ waitUntil: "networkidle0" });
+await sleep(900);
+ok("imported blueprint persists across reload", (await page.$eval("header", (h) => h.innerText)).includes("vulnerable-node"));
+await t.done();

@@ -47,7 +47,7 @@ export default function Home() {
       {active === "database" && <DatabaseTimeTravel />}
       {active === "security" && <SecurityImmune />}
       {active === "devops" && <DevOpsFinOps onNavigate={navigate} />}
-      {active === "analyze" && <AppAnalyzer />}
+      {active === "analyze" && <AppAnalyzer onOpenOrgans={() => navigate("workbench")} />}
     </Shell>
   );
 }

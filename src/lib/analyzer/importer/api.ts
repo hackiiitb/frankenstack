@@ -58,6 +58,7 @@ export function importRoutes(files: RepoFile[], findings: Finding[], roles: stri
       writeRoles: [...roles],
       promptGuard: agent ? !flagged("llm.prompt-injection", f.path) : false,
       description: `Imported from ${f.path}`,
+      sourceFile: f.path,
     });
   }
   // Express / Router definitions: app.post("/api/orders/:id", ...). Mount prefixes are not resolved.
@@ -79,6 +80,7 @@ export function importRoutes(files: RepoFile[], findings: Finding[], roles: stri
         authMutations: !flagged("api.unauthenticated-mutation", f.path), zodValidation: !flagged("api.unvalidated-body", f.path), rateLimited: !repoNoLimit,
         readRoles: [...roles], writeRoles: [...roles], promptGuard: LLM.test(f.content) ? !flagged("llm.prompt-injection", f.path) : false,
         description: `Imported from ${f.path} (Express)`,
+        sourceFile: f.path,
       });
       if (byPath.size > 120) break;
     }

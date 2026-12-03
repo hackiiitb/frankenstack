@@ -189,6 +189,8 @@ export interface ApiResource {
   /** Agent endpoints only: user input is sanitized and isolated from the system prompt. */
   promptGuard: boolean;
   description: string;
+  /** Imported routes: the real file this resource came from. */
+  sourceFile?: string;
 }
 
 export interface SecurityHeaders {

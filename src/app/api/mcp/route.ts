@@ -5,6 +5,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { computeReadiness } from "@/lib/engines/readiness";
 import { checkApiKey, checkRate, clientId, combinedBrief, errorMessage, parseInput, runAnalysis } from "@/lib/analyzer/service";
 
 export const runtime = "nodejs";
@@ -16,7 +17,7 @@ const SERVER = { name: "frankenstack", title: "FrankenStack Production-Readiness
 
 const INSTRUCTIONS =
   "FrankenStack runs deterministic security, API, database, dependency, DevOps and frontend checks on an existing SaaS. " +
-  "Call analyze_repository with a GitHub repo, analyze_website with the live URL, or analyze_saas for both. " +
+  "Call analyze_repository with a GitHub repo, analyze_website with the live URL, analyze_saas for both, or import_blueprint to get the repo's reconstructed schema and routes. " +
   "Each result is a prioritized Markdown task list. Confirm each finding in the code before changing it; low-confidence items are leads.";
 
 const TOOLS = [
@@ -43,6 +44,18 @@ const TOOLS = [
       type: "object",
       properties: { url: { type: "string", description: "https://your-app.com (public URL you are allowed to test)" } },
       required: ["url"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: "import_blueprint",
+    title: "Reconstruct a repo as a FrankenStack blueprint",
+    description: "Reads a GitHub repo's SQL migrations, route handlers (Next.js and Express), .env.example keys, Dockerfile, CI and Terraform, and returns the reconstructed ProjectBlueprint (tables with RLS state, routes with auth/validation/rate-limit flags, env vars, stack, DevOps) plus its readiness score. Use it to reason about the app's real schema and routes, or to open it in the FrankenStack organs.",
+    inputSchema: {
+      type: "object",
+      properties: { repo: { type: "string", description: "owner/repo or https://github.com/owner/repo" } },
+      required: ["repo"],
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
@@ -86,10 +99,32 @@ async function callTool(name: string, args: Record<string, unknown>, req: NextRe
   if (name === "analyze_repository") map.repo = args.repo;
   else if (name === "analyze_website") map.url = args.url;
   else if (name === "analyze_saas") Object.assign(map, { repo: args.repo, url: args.url });
+  else if (name === "import_blueprint") Object.assign(map, { repo: args.repo, importBlueprint: true, checkDependencies: false });
   else return null;
   try {
     const input = parseInput(map);
     const result = await runAnalysis(input, req.headers.get("x-github-token")?.trim() || undefined);
+    if (name === "import_blueprint") {
+      const bp = result.blueprint;
+      if (!bp) return { isError: true, content: [{ type: "text", text: result.importError ?? result.errors[0]?.error ?? "Import failed." }] };
+      const r = computeReadiness(bp);
+      const s = bp.importSummary;
+      const lines = [
+        `# ${bp.name}: reconstructed blueprint`,
+        "",
+        `Readiness ${r.overall}/100 · ${r.verdict.toUpperCase()} · ${s?.tables ?? 0} tables, ${s?.routes ?? 0} routes, ${s?.envVars ?? 0} env vars from ${s?.sqlFiles ?? 0} SQL files`,
+        "",
+        "## Tables",
+        ...bp.tables.map((t) => `- \`${t.name}\` (${t.columns.length} columns, ${t.sensitivity.toUpperCase()}, RLS ${t.rlsEnabled ? "on" : "OFF"}${t.tenantScoped ? ", tenant-scoped" : ""})`),
+        "",
+        "## Routes",
+        ...bp.api.resources.map((x) => `- \`${x.methods.join("/")} ${x.path}\`${x.authMutations ? "" : " · no auth on writes"}${x.zodValidation ? "" : " · no body validation"}${x.rateLimited ? "" : " · no rate limit"}`),
+        "",
+        ...(r.blockers.length ? ["## Blockers", ...r.blockers.map((b) => `- ${b}`), ""] : []),
+        ...(s?.skipped.length ? ["## Not imported", ...s.skipped.map((k) => `- ${k}`)] : []),
+      ];
+      return { isError: false, content: [{ type: "text", text: lines.join("\n") }], structuredContent: { blueprint: bp, readiness: { overall: r.overall, verdict: r.verdict, categories: r.categories.map((c) => ({ key: c.key, score: c.score })) } } };
+    }
     const reports = [result.repo, result.website].filter((r): r is NonNullable<typeof r> => Boolean(r));
     return {
       isError: reports.length === 0,
