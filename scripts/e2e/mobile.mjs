@@ -1,5 +1,7 @@
 // Every organ at 390px on a touch device: reports any element wider than the viewport.
+import fs from "node:fs";
 import { BASE, open, sleep } from "./harness.mjs";
+fs.mkdirSync("/tmp/frankenstack-shots", { recursive: true });
 const t = await open();
 await t.page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 for (const k of ["workbench", "design", "api", "database", "security", "devops", "analyze"]) {

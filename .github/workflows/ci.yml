@@ -30,10 +30,8 @@ jobs:
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
-      - name: Engine smoke checks
-        run: npx tsx scripts/smoke.ts
-      - name: Generated starter files parse
-        run: npx tsx scripts/syntax.ts
+      - name: Unit tests (engines + generated starter files)
+        run: npm test
       - name: Build
         run: npm run build
       - name: Browser flow (NO-GO to GO, audit chain, zip export)

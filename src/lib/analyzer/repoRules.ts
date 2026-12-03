@@ -157,7 +157,7 @@ export function ruleEnvFiles(ctx: Ctx): Finding[] {
 }
 
 const AUTH_MARKER = /\b(auth\(\)|getServerSession|getSession|currentUser|requireAuth|requireUser|requireSession|withAuth|verifyToken|jwtVerify|jwt\.verify|getAuth|clerkClient|supabase\.auth\.getUser|auth\.getUser|validateRequest|isAuthenticated|getToken|authenticate|ensureAuth|passport\.authenticate|constructEvent|verifySignature|verifyWebhook|x-api-key|authorization|cron_secret|CRON_SECRET)\b/i;
-const VALIDATION_MARKER = /\.(safe)?[pP]arse(Async)?\(|\bz\.object|\byup\.|\bvalibot|\bJoi\.|\bajv\b|\bschema\.validate|class-validator|zod/;
+const VALIDATION_MARKER = /\b(parse|validate)[A-Z]\w*\(|\.(safe)?[pP]arse(Async)?\(|\bz\.object|\byup\.|\bvalibot|\bJoi\.|\bajv\b|\bschema\.validate|class-validator|zod/;
 const MUTATING = /export\s+(?:async\s+)?(?:function|const)\s+(POST|PUT|PATCH|DELETE)\b/g;
 
 /** Next.js app-router route files and pages/api handlers. */
