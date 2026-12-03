@@ -1,6 +1,6 @@
 # Implementation Plan: Pull Request Review Action
 
-- [ ] 1. Review renderer
+- [x] 1. Review renderer
   - `scripts/pr-review.ts`: analyze a directory, filter to changed files, render comment and summary, compute the gate
   - `--dry-run` prints the comment; fixture check in `npm test`
   - _Requirements: 2.1, 2.2, 2.3, 3.2, 3.3, 4.1, 4.2, 5.1_

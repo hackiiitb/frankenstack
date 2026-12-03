@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx scripts/smoke.ts && tsx scripts/syntax.ts && tsx scripts/zip-bomb.ts && tsx scripts/import-check.ts"
+    "test": "tsx scripts/smoke.ts && tsx scripts/syntax.ts && tsx scripts/zip-bomb.ts && tsx scripts/import-check.ts && tsx scripts/pr-review-check.ts"
   },
   "engines": {
     "node": ">=18.18.0"
