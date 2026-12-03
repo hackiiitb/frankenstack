@@ -2,50 +2,127 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Galvanic: the FrankenStack shell. Tokens live in tailwind.config.ts and here;
+ * DESIGN.md explains the system. Browser surfaces (selection, caret, scrollbars,
+ * focus, numerals) are themed so nothing ships with a stock default.
+ */
 :root {
   color-scheme: dark;
-  --stitch: 163 230 53;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --copper: 232 146 90;
+  --call: 244 63 94;
+  --ground: #110f0d;
+  --ink: #eee7dc;
 }
 
 @layer base {
   html,
   body {
-    background: #07090c;
-    color: #e4e4e7;
+    background: var(--ground);
+    color: var(--ink);
   }
 
   body {
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
-  /* Faint lab-grid backdrop. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      linear-gradient(to right, rgb(255 255 255 / 0.018) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.018) 1px, transparent 1px);
-    background-size: 32px 32px;
-    mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
+  /* Grid and flex children may shrink below their content; long code and tables scroll inside instead. */
+  .grid > *,
+  main {
+    min-width: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.012em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Numbers line up in every table, score and price. */
+  table,
+  td,
+  th,
+  .tabular,
+  [role="img"],
+  dd {
+    font-variant-numeric: tabular-nums;
+  }
+
+  code,
+  kbd,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-feature-settings: "calt" 0;
   }
 
   ::selection {
-    background: rgb(var(--stitch) / 0.25);
-    color: #fafafa;
+    background: rgb(var(--copper) / 0.32);
+    color: #fdf3ea;
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: rgb(var(--copper));
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--stitch) / 0.6);
+    outline: 2px solid rgb(var(--copper));
     outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3a332c transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #3a332c;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #6b6157;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 
   input[type="range"] {
-    accent-color: #a3e635;
+    accent-color: rgb(var(--copper));
+  }
+
+  input[type="checkbox"] {
+    accent-color: rgb(var(--copper));
+  }
+
+  select {
+    background-image: none;
   }
 
   input[type="color"] {
@@ -60,55 +137,62 @@
     padding: 0;
   }
   input[type="color"]::-webkit-color-swatch {
-    border: 1px solid #3f3f46;
+    border: 1px solid #3a332c;
     border-radius: 6px;
   }
   input[type="color"]::-moz-color-swatch {
-    border: 1px solid #3f3f46;
+    border: 1px solid #3a332c;
     border-radius: 6px;
   }
 }
 
 @layer components {
-  /* Dashed "suture" line used under the header and on stitched elements. */
-  .stitch-line {
-    background-image: linear-gradient(to right, rgb(var(--stitch) / 0.7) 50%, transparent 50%);
-    background-size: 10px 1px;
-    background-repeat: repeat-x;
+  /*
+   * The signature move: the suture. A short run of stitches marks the seam where
+   * one organ's change reached another, on the active nav item and on any value
+   * that just moved. It appears for a moment and rests; it is never ornament.
+   */
+  .suture {
+    background-image: repeating-linear-gradient(90deg, rgb(var(--copper) / 0.9) 0 4px, transparent 4px 8px);
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+    background-position: left bottom;
   }
 
-  .stitch-border {
-    border-image: repeating-linear-gradient(90deg, rgb(var(--stitch) / 0.5) 0 6px, transparent 6px 12px) 1;
+  .suture-v {
+    background-image: repeating-linear-gradient(180deg, rgb(var(--copper)) 0 4px, transparent 4px 8px);
   }
 
   .code-scroll {
     scrollbar-width: thin;
-    scrollbar-color: #3f3f46 transparent;
-  }
-  .code-scroll::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  .code-scroll::-webkit-scrollbar-thumb {
-    background: #3f3f46;
-    border-radius: 4px;
-  }
-  .code-scroll::-webkit-scrollbar-track {
-    background: transparent;
   }
 
   .animate-in {
-    animation: fs-fade-in 220ms ease-out both;
+    animation: rise 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  /* Animated data flow along SVG connectors (architecture diagram). */
+  /* Data flow along architecture connectors: conveys "requests travel this way". */
   .flow-dash {
-    stroke-dasharray: 6 6;
-    animation: flow 1.2s linear infinite;
+    stroke-dasharray: 4 5;
+    animation: flow 1.6s linear infinite;
+  }
+
+  /* A value that just changed because another organ acted. */
+  .just-changed {
+    animation: seam 1.2s cubic-bezier(0.16, 1, 0.3, 1) 1;
   }
 }
 
-@keyframes fs-fade-in {
+@keyframes flow {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rise {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -119,6 +203,15 @@
   }
 }
 
+@keyframes seam {
+  0% {
+    background-color: rgb(var(--copper) / 0.22);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -126,5 +219,6 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

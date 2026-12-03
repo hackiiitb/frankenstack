@@ -43,7 +43,7 @@ function StackChip({ active, locked, onClick, icon, label, hint }: { active: boo
       <span className={active ? "text-lime-300" : "text-zinc-500"}>{icon}</span>
       <span className="leading-tight">
         <span className="block font-medium">{label}</span>
-        <span className="block text-[10px] text-zinc-500">{locked ? "Required" : hint}</span>
+        <span className="block text-2xs text-zinc-500">{locked ? "Required" : hint}</span>
       </span>
     </button>
   );
@@ -83,7 +83,6 @@ export function IdeaWorkbench({ onNavigate }: { onNavigate: (key: OrganKey) => v
   return (
     <div className="space-y-6">
       <OrganHeader
-        kicker="Intake · Prompt & Presets"
         title="Idea Workbench"
         description="Describe any SaaS idea, choose your stack and stitch a complete blueprint. All five organs read the same blueprint and update together."
       />
@@ -102,7 +101,7 @@ export function IdeaWorkbench({ onNavigate }: { onNavigate: (key: OrganKey) => v
                 }}
                 rows={4}
                 placeholder="e.g. Multi-tenant B2B invoice tracker for agencies with Stripe payments"
-                className={cn(inputClass, "resize-y font-mono leading-relaxed")}
+                className={cn(inputClass, "resize-y text-[0.9375rem] leading-relaxed")}
               />
             </label>
 
@@ -112,7 +111,7 @@ export function IdeaWorkbench({ onNavigate }: { onNavigate: (key: OrganKey) => v
                   key={p}
                   type="button"
                   onClick={() => setPrompt(p)}
-                  className="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-200"
+                  className="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-2xs text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-200"
                 >
                   {p}
                 </button>
@@ -140,7 +139,7 @@ export function IdeaWorkbench({ onNavigate }: { onNavigate: (key: OrganKey) => v
 
             <div className="space-y-1.5">
               <span className="text-xs font-medium text-zinc-400">Stack preferences</span>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2">
                 <StackChip active locked icon={<Layers className="h-4 w-4" />} label="Next.js" hint="App Router" />
                 <StackChip active={stack.database === "postgresql"} onClick={() => setStack((s) => ({ ...s, database: "postgresql" }))} icon={<Database className="h-4 w-4" />} label="PostgreSQL" hint="postgres.js + RLS" />
                 <StackChip active={stack.database === "supabase"} onClick={() => setStack((s) => ({ ...s, database: "supabase" }))} icon={<Boxes className="h-4 w-4" />} label="Supabase" hint="auth.uid() RLS" />
@@ -152,7 +151,7 @@ export function IdeaWorkbench({ onNavigate }: { onNavigate: (key: OrganKey) => v
             {/* Live detection */}
             <div className="rounded-md border border-dashed border-zinc-800 bg-zinc-950/60 p-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-mono uppercase tracking-wider text-zinc-500">Detected</span>
+                <span className="font-medium text-zinc-500">Detected</span>
                 <Badge tone="bolt">{analysis.domainLabel}</Badge>
                 <Badge tone={multiTenant ? "info" : "neutral"}>{multiTenant ? "multi-tenant" : "single-tenant"}</Badge>
                 {analysis.ai && <Badge tone="warn">AI agents</Badge>}
@@ -160,7 +159,7 @@ export function IdeaWorkbench({ onNavigate }: { onNavigate: (key: OrganKey) => v
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {analysis.entities.map((e) => (
-                  <span key={e} className="inline-flex items-center gap-1 rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[11px] text-zinc-300">
+                  <span key={e} className="inline-flex items-center gap-1 rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-2xs text-zinc-300">
                     <Table2 className="h-3 w-3 text-zinc-500" />
                     {e}
                   </span>
@@ -214,14 +213,14 @@ export function IdeaWorkbench({ onNavigate }: { onNavigate: (key: OrganKey) => v
                 { label: "Files", value: files.length },
               ].map((s) => (
                 <div key={s.label} className="rounded-md border border-zinc-800 bg-zinc-950 py-2">
-                  <dt className="text-[10px] uppercase tracking-wider text-zinc-500">{s.label}</dt>
+                  <dt className="text-2xs font-medium text-zinc-500">{s.label}</dt>
                   <dd className="font-mono text-base font-semibold text-zinc-100">{s.value}</dd>
                 </div>
               ))}
             </dl>
             <div className="flex flex-wrap gap-1.5">
               {domainTables.map((t) => (
-                <span key={t.name} className="inline-flex items-center gap-1 rounded border border-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-300">
+                <span key={t.name} className="inline-flex items-center gap-1 rounded border border-zinc-800 px-1.5 py-0.5 font-mono text-2xs text-zinc-300">
                   <StatusDot tone={t.rlsEnabled ? "good" : "bad"} />
                   {t.name}
                 </span>
@@ -248,12 +247,12 @@ export function IdeaWorkbench({ onNavigate }: { onNavigate: (key: OrganKey) => v
           {PRESETS.map((p) => {
             const isActive = blueprint.presetId === p.id;
             return (
-              <div key={p.id} className={cn("flex flex-col rounded-lg border bg-zinc-900/60 p-4 transition-colors", isActive ? "border-lime-400/40 shadow-stitch" : "border-zinc-800 hover:border-zinc-700")}>
+              <div key={p.id} className={cn("flex flex-col rounded-lg border bg-zinc-900/60 p-4 transition-colors", isActive ? "border-lime-400/40" : "border-zinc-800 hover:border-zinc-700")}>
                 <div className="flex items-center gap-2">
                   <span className="flex h-8 w-8 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 text-lime-300">{PRESET_ICON[p.id]}</span>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-zinc-50">{p.name}</p>
-                    <p className="text-[11px] text-zinc-500">{p.category}</p>
+                    <p className="text-2xs text-zinc-500">{p.category}</p>
                   </div>
                   {isActive && <Badge tone="bolt" className="ml-auto">active</Badge>}
                 </div>

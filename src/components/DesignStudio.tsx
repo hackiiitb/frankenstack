@@ -61,7 +61,7 @@ function ColorField({ label, hint, value, onChange }: { label: string; hint: str
       <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="h-8 w-8 shrink-0" aria-label={`${label} color`} />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium text-zinc-200">{label}</p>
-        <p className="truncate text-[10px] text-zinc-500">{hint}</p>
+        <p className="truncate text-2xs text-zinc-500">{hint}</p>
       </div>
       <input
         value={text}
@@ -94,19 +94,19 @@ function ContrastRow({ check, onFix }: { check: ContrastPairCheck; onFix: () => 
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium text-zinc-200">{check.label}</p>
-        <p className="truncate text-[10px] text-zinc-500">{check.description}</p>
+        <p className="truncate text-2xs text-zinc-500">{check.description}</p>
       </div>
       <div className="text-right">
         <p className={cn("font-mono text-sm font-semibold tabular-nums", check.passed ? "text-emerald-400" : "text-rose-400")}>{check.ratio.toFixed(2)}:1</p>
-        <p className="text-[10px] text-zinc-500">needs {check.required}:1</p>
+        <p className="text-2xs text-zinc-500">needs {check.required}:1</p>
       </div>
       <div className="flex w-[118px] shrink-0 flex-wrap justify-end gap-1">
         {check.kind === "ui" ? (
-          <Badge tone={check.grade.nonText ? "good" : "bad"}>1.4.11 {check.grade.nonText ? "✓" : "✗"}</Badge>
+          <Badge tone={check.grade.nonText ? "good" : "bad"}>1.4.11 {check.grade.nonText ? "pass" : "fail"}</Badge>
         ) : (
           <>
-            <Badge tone={check.grade.aaNormal ? "good" : "bad"}>AA {check.grade.aaNormal ? "✓" : "✗"}</Badge>
-            <Badge tone={check.grade.aaaNormal ? "good" : check.grade.aaLarge ? "warn" : "bad"}>AAA {check.grade.aaaNormal ? "✓" : "✗"}</Badge>
+            <Badge tone={check.grade.aaNormal ? "good" : "bad"}>AA {check.grade.aaNormal ? "pass" : "fail"}</Badge>
+            <Badge tone={check.grade.aaaNormal ? "good" : check.grade.aaLarge ? "warn" : "bad"}>AAA {check.grade.aaaNormal ? "pass" : "fail"}</Badge>
           </>
         )}
       </div>
@@ -307,14 +307,14 @@ function MiniAppPreview({ tokens, view }: { tokens: DesignTokens; view: "dashboa
         <div className="mt-4 grid grid-cols-3 gap-3">
           {entities.slice(0, 3).map((t, i) => (
             <div key={t.name} className="p-3" style={card}>
-              <p className="text-[11px]" style={{ color: tokens.muted }}>
+              <p className="text-2xs" style={{ color: tokens.muted }}>
                 {toTitle(t.name)}
               </p>
               <p className="mt-1 text-xl font-bold tabular-nums" style={display}>
                 {formatCompact(t.estimatedRows)}
               </p>
-              <p className="text-[11px]" style={{ color: i === 2 ? tokens.accent : tokens.primary }}>
-                ▲ {(fnv1a(t.name) % 18) + 2}% this month
+              <p className="text-2xs" style={{ color: i === 2 ? tokens.accent : tokens.primary }}>
+                +{(fnv1a(t.name) % 18) + 2}% this month
               </p>
             </div>
           ))}
@@ -350,7 +350,7 @@ function MiniAppPreview({ tokens, view }: { tokens: DesignTokens; view: "dashboa
                       return (
                         <td key={c.name} className="px-3 py-2">
                           {badge ? (
-                            <span className="px-1.5 py-0.5 text-[10px] font-medium" style={{ background: `${tokens.accent}1f`, color: tokens.accent, borderRadius: Math.min(r, 6) }}>
+                            <span className="px-1.5 py-0.5 text-2xs font-medium" style={{ background: `${tokens.accent}1f`, color: tokens.accent, borderRadius: Math.min(r, 6) }}>
                               {v}
                             </span>
                           ) : (
@@ -440,7 +440,7 @@ export function DesignStudio() {
   return (
     <div className="space-y-6">
       <OrganHeader
-        kicker="Organ 1 · Design / A11y · 15%"
+        meta="Design / A11y · 15% of readiness"
         title="Design Studio"
         description="Edit design tokens with live WCAG 2.1 contrast math. The preview, the exported Tailwind config and the readiness score all follow your changes."
         score={category?.score}
@@ -477,7 +477,7 @@ export function DesignStudio() {
                 <input type="range" min={0} max={24} step={1} value={draft.radius} onChange={(e) => edit({ radius: Number(e.target.value) })} className="mt-2 w-full" aria-label="Border radius" />
                 <div className="mt-2 flex gap-2">
                   {[0, 4, 8, 12, 16, 24].map((rv) => (
-                    <button key={rv} type="button" onClick={() => edit({ radius: rv })} className={cn("h-7 flex-1 border text-[10px]", draft.radius === rv ? "border-lime-400/60 text-lime-300" : "border-zinc-700 text-zinc-500")} style={{ borderRadius: rv }}>
+                    <button key={rv} type="button" onClick={() => edit({ radius: rv })} className={cn("h-7 flex-1 border text-2xs", draft.radius === rv ? "border-lime-400/60 text-lime-300" : "border-zinc-700 text-zinc-500")} style={{ borderRadius: rv }}>
                       {rv}
                     </button>
                   ))}
@@ -507,7 +507,7 @@ export function DesignStudio() {
                       <span key={k} className="flex-1" style={{ background: p.tokens[k] }} />
                     ))}
                   </div>
-                  <p className="mt-1.5 text-[11px] text-zinc-400">{p.name}</p>
+                  <p className="mt-1.5 text-2xs text-zinc-400">{p.name}</p>
                 </button>
               ))}
             </div>

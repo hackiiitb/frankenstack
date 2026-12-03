@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   Database,
   Download,
   Eye,
@@ -13,7 +15,6 @@ import {
   RotateCcw,
   Route,
   Server,
-  Settings,
   ShieldCheck,
   X,
   Zap,
@@ -21,7 +22,7 @@ import {
 import type { ReadinessCategoryKey } from "@/types/blueprint";
 import { useBlueprint, type LlmProvider } from "@/context/BlueprintContext";
 import { downloadProjectZip } from "@/lib/zipExporter";
-import { Badge, Button, Modal, ScoreRing, Segmented, StatusDot, TONE_TEXT, Toggle, cn, inputClass, scoreTone, type Tone } from "@/components/ui";
+import { Badge, Button, Modal, Score, Segmented, StatusDot, TONE_STROKE, TONE_TEXT, Toggle, cn, inputClass, scoreTone, type Tone } from "@/components/ui";
 
 export type OrganKey = "workbench" | ReadinessCategoryKey;
 
@@ -50,16 +51,31 @@ const VERDICT: Record<string, { label: string; tone: Tone }> = {
 function Logo() {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="relative flex h-8 w-8 items-center justify-center rounded-md border border-lime-400/30 bg-lime-400/10 shadow-stitch">
-        <Zap className="h-4 w-4 text-lime-300" />
-        <span className="absolute -bottom-px left-1 right-1 h-px stitch-line" aria-hidden />
-      </div>
-      <div className="leading-tight">
-        <p className="text-sm font-semibold tracking-tight text-zinc-50">FrankenStack</p>
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">SaaS Workbench</p>
-      </div>
+      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-copper-400 text-ash-950">
+        <Zap className="h-4 w-4" strokeWidth={2.25} />
+      </span>
+      <span className="text-[0.9375rem] font-semibold tracking-tight text-ash-50">FrankenStack</span>
     </div>
   );
+}
+
+/** Tracks which organ scores moved on the last change, for the seam highlight. */
+function useScoreSeams(categories: Array<{ key: string; score: number }>, revision: number) {
+  const prev = useRef<Record<string, number> | null>(null);
+  const [seams, setSeams] = useState<{ revision: number; deltas: Record<string, number> }>({ revision: 0, deltas: {} });
+  useEffect(() => {
+    const now = Object.fromEntries(categories.map((c) => [c.key, c.score]));
+    const before = prev.current;
+    prev.current = now;
+    if (!before) return;
+    const deltas: Record<string, number> = {};
+    for (const [k, v] of Object.entries(now)) if (before[k] !== undefined && before[k] !== v) deltas[k] = v - (before[k] ?? v);
+    if (Object.keys(deltas).length === 0) return;
+    setSeams({ revision, deltas });
+    const t = setTimeout(() => setSeams((s) => (s.revision === revision ? { revision, deltas: {} } : s)), 1600);
+    return () => clearTimeout(t);
+  }, [categories, revision]);
+  return seams.deltas;
 }
 
 function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -86,7 +102,7 @@ function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }
       onClose={onClose}
       title={
         <span className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-lime-300" /> API Key (BYOK)
+          <KeyRound className="h-4 w-4 text-copper-300" /> Bring your own API key
         </span>
       }
       footer={
@@ -157,11 +173,11 @@ function Toasts() {
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className="pointer-events-auto flex items-start gap-3 rounded-md border border-zinc-800 bg-zinc-900/95 px-3 py-2.5 text-sm shadow-xl backdrop-blur animate-in">
+        <div key={t.id} className="pointer-events-auto flex items-start gap-3 rounded-md border border-ash-700 bg-ash-850 px-3 py-2.5 text-sm shadow-[0_12px_28px_-8px_rgb(0_0_0/0.6)] animate-rise">
           <StatusDot tone={t.tone} className="mt-1.5" />
           <p className="flex-1 text-zinc-200">{t.message}</p>
           {t.delta !== undefined && t.delta !== 0 && (
-            <span className={cn("font-mono text-xs font-semibold", t.delta > 0 ? "text-emerald-400" : "text-rose-400")}>
+            <span className={cn("text-xs font-semibold tabular-nums", t.delta > 0 ? "text-emerald-400" : "text-rose-400")}>
               {t.delta > 0 ? "+" : ""}
               {t.delta}
             </span>
@@ -181,7 +197,7 @@ export function Shell({ active, onNavigate, children }: { active: OrganKey; onNa
   const [resetOpen, setResetOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const verdict = VERDICT[readiness.verdict] ?? { label: "NO-GO", tone: "bad" as Tone };
-
+  const seams = useScoreSeams(readiness.categories, blueprint.revision);
   const scoreFor = (key: OrganKey): number | null => (key === "workbench" ? null : readiness.categories.find((c) => c.key === key)?.score ?? null);
 
   const exportZip = async () => {
@@ -197,33 +213,36 @@ export function Shell({ active, onNavigate, children }: { active: OrganKey; onNa
   };
 
   return (
-    <div className="min-h-screen bg-lab-950 text-zinc-200">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-zinc-800 bg-lab-950/90 backdrop-blur">
-        <div className="flex h-14 items-center gap-4 px-4">
+    <div className="min-h-screen bg-ash-950 text-ash-100">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-copper-400 focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ash-950">
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-40 border-b border-ash-800 bg-ash-950">
+        <div className="flex h-14 items-center gap-4 px-4 lg:px-5">
           <Logo />
-          <div className="mx-2 hidden h-6 w-px bg-zinc-800 md:block" />
-          <div className="hidden min-w-0 flex-1 items-center gap-2 md:flex">
-            <span className="truncate text-sm font-medium text-zinc-100">{blueprint.name}</span>
+          <span className="hidden h-5 w-px bg-ash-800 md:block" aria-hidden />
+          <div className="hidden min-w-0 flex-1 items-center gap-2.5 md:flex">
+            <span className="truncate text-sm font-medium text-ash-50">{blueprint.name}</span>
             <Badge>{blueprint.domain}</Badge>
-            <span className="font-mono text-[11px] text-zinc-500">rev {blueprint.revision}</span>
-            {!hydrated && <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-500" />}
+            <span className="text-xs tabular-nums text-ash-500">rev {blueprint.revision}</span>
+            {!hydrated && <Loader2 className="h-3.5 w-3.5 animate-spin text-ash-500" />}
           </div>
-          <div className="ml-auto flex items-center gap-2">
-            <div className="hidden items-center gap-3 rounded-md border border-zinc-800 bg-zinc-900/60 px-2.5 py-1 sm:flex">
-              <ScoreRing score={readiness.overall} size={34} strokeWidth={3.5} label="readiness" />
+          <div className="ml-auto flex items-center gap-1.5">
+            <div className="mr-2 hidden items-center gap-3 sm:flex">
+              <Score score={readiness.overall} size="sm" label="readiness" />
               <div className="leading-tight">
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500">Readiness</p>
                 <p className={cn("text-xs font-semibold", TONE_TEXT[verdict.tone])}>{verdict.label}</p>
+                <p className="text-2xs text-ash-500">readiness</p>
               </div>
               {lastChange && lastChange.delta !== 0 && (
-                <span key={lastChange.revision} className={cn("font-mono text-xs font-semibold animate-in", lastChange.delta > 0 ? "text-emerald-400" : "text-rose-400")}>
-                  {lastChange.delta > 0 ? "▲" : "▼"} {Math.abs(lastChange.delta)}
+                <span key={lastChange.revision} className={cn("inline-flex animate-rise items-center gap-0.5 text-xs font-semibold tabular-nums", lastChange.delta > 0 ? "text-emerald-300" : "text-rose-400")}>
+                  {lastChange.delta > 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+                  {Math.abs(lastChange.delta)}
                 </span>
               )}
             </div>
             <Button size="sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label="BYOK settings">
-              <Settings className="h-4 w-4" />
+              <KeyRound className="h-4 w-4" />
               <span className="hidden lg:inline">BYOK</span>
               {settings.apiKey && <StatusDot tone="good" />}
             </Button>
@@ -237,103 +256,81 @@ export function Shell({ active, onNavigate, children }: { active: OrganKey; onNa
             </Button>
           </div>
         </div>
-        <div className="h-px stitch-line animate-pulse-line" aria-hidden />
       </header>
 
       <div className="flex">
-        {/* Sidebar */}
-        <nav className="sticky top-[57px] hidden h-[calc(100vh-57px)] w-60 shrink-0 flex-col border-r border-zinc-800 bg-lab-900/50 lg:flex" aria-label="Organs">
-          <div className="flex-1 space-y-0.5 overflow-y-auto p-2">
+        <nav className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 flex-col border-r border-ash-800 bg-ash-900 lg:flex" aria-label="Organs">
+          <div className="flex-1 space-y-px overflow-y-auto p-2">
             {NAV.map((item) => {
               const score = scoreFor(item.key);
               const isActive = active === item.key;
+              const delta = seams[item.key];
               return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => onNavigate(item.key)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "group flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors",
-                    isActive ? "bg-zinc-800/80 text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/40 hover:text-zinc-200",
-                  )}
+                <button key={item.key} type="button" onClick={() => onNavigate(item.key)} aria-current={isActive ? "page" : undefined}
+                  className={cn("group relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors duration-150",
+                    isActive ? "bg-ash-800 text-ash-50" : "text-ash-300 hover:bg-ash-800/60 hover:text-ash-50", delta !== undefined && "just-changed")}
                 >
-                  <span className={cn(isActive ? "text-lime-300" : "text-zinc-500 group-hover:text-zinc-300")}>{item.icon}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{item.label}</span>
-                    <span className="block font-mono text-[10px] uppercase tracking-wider text-zinc-600">{item.organ}</span>
-                  </span>
-                  {score !== null && <span className={cn("font-mono text-xs tabular-nums", TONE_TEXT[scoreTone(score)])}>{score}</span>}
-                  {item.key === "security" && security.counts.critical > 0 && <StatusDot tone="bad" pulse />}
+                  <span className={cn("shrink-0", isActive ? "text-copper-300" : "text-ash-500 group-hover:text-ash-300")}>{item.icon}</span>
+                  <span className={cn("min-w-0 flex-1 truncate pb-0.5 text-sm font-medium", isActive && "suture")}>{item.label}</span>
+                  {delta !== undefined && (
+                    <span className={cn("animate-rise text-2xs font-semibold tabular-nums", delta > 0 ? "text-emerald-300" : "text-rose-400")}>
+                      {delta > 0 ? "+" : ""}{delta}
+                    </span>
+                  )}
+                  {item.key === "security" && security.counts.critical > 0 && <StatusDot tone="bad" />}
+                  {score !== null && <span className={cn("w-7 text-right text-xs font-medium tabular-nums", TONE_TEXT[scoreTone(score)])}>{score}</span>}
                 </button>
               );
             })}
           </div>
-          <div className="border-t border-zinc-800 p-3">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-600">Weighted readiness</p>
-            <div className="mt-2 space-y-1.5">
+          <div className="border-t border-ash-800 px-4 py-4">
+            <p className="text-xs font-medium text-ash-400">How readiness is weighted</p>
+            <div className="mt-3 space-y-2">
               {readiness.categories.map((c) => (
-                <div key={c.key} className="flex items-center gap-2 text-[11px]">
-                  <span className="w-20 truncate text-zinc-500">{c.label.split(" ")[0]}</span>
-                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-zinc-800">
-                    <div className="h-full rounded-full transition-all duration-500" style={{ width: `${c.score}%`, background: scoreTone(c.score) === "good" ? "#34d399" : scoreTone(c.score) === "warn" ? "#fbbf24" : "#f43f5e" }} />
+                <div key={c.key} className="flex items-center gap-2.5 text-2xs">
+                  <span className="w-14 truncate text-ash-400">{c.label.split(" ")[0]}</span>
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-ash-800">
+                    <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${c.score}%`, background: TONE_STROKE[scoreTone(c.score)] }} />
                   </div>
-                  <span className="w-8 text-right font-mono text-zinc-500">{Math.round(c.weight * 100)}%</span>
+                  <span className="w-7 text-right tabular-nums text-ash-500">{Math.round(c.weight * 100)}%</span>
                 </div>
               ))}
             </div>
           </div>
         </nav>
 
-        {/* Main */}
-        <main className="min-w-0 flex-1">
-          {/* Mobile organ tabs */}
-          <div className="sticky top-[57px] z-30 flex gap-1 overflow-x-auto border-b border-zinc-800 bg-lab-950/95 px-2 py-2 backdrop-blur lg:hidden">
+        <main id="main" className="min-w-0 flex-1">
+          <div className="sticky top-14 z-30 flex gap-1 overflow-x-auto border-b border-ash-800 bg-ash-950 px-2 py-2 lg:hidden">
             {NAV.map((item) => {
               const score = scoreFor(item.key);
               return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => onNavigate(item.key)}
-                  className={cn("flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium", active === item.key ? "bg-zinc-800 text-zinc-50" : "text-zinc-400")}
+                <button key={item.key} type="button" onClick={() => onNavigate(item.key)} aria-current={active === item.key ? "page" : undefined}
+                  className={cn("flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs font-medium", active === item.key ? "bg-ash-800 text-ash-50" : "text-ash-400")}
                 >
                   {item.icon}
                   {item.label.split(" ")[0]}
-                  {score !== null && <span className={cn("font-mono", TONE_TEXT[scoreTone(score)])}>{score}</span>}
+                  {score !== null && <span className={cn("tabular-nums", TONE_TEXT[scoreTone(score)])}>{score}</span>}
                 </button>
               );
             })}
           </div>
-          <div className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8">{children}</div>
+          <div className="mx-auto max-w-[1360px] px-4 py-8 lg:px-10">{children}</div>
         </main>
       </div>
 
       <SettingsModal key={settingsOpen ? "open" : "closed"} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <Modal
-        open={resetOpen}
-        onClose={() => setResetOpen(false)}
-        title="Reset sandbox?"
+      <Modal open={resetOpen} onClose={() => setResetOpen(false)} title="Reset the sandbox?"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setResetOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                resetSandbox();
-                setResetOpen(false);
-                onNavigate("workbench");
-              }}
-            >
+            <Button variant="ghost" onClick={() => setResetOpen(false)}>Cancel</Button>
+            <Button variant="danger" onClick={() => { resetSandbox(); setResetOpen(false); onNavigate("workbench"); }}>
               <RotateCcw className="h-4 w-4" /> Reset
             </Button>
           </>
         }
       >
-        <p className="text-sm text-zinc-400">
-          This clears the saved blueprint and the audit log from this browser and reloads the InvoiceFlow preset. Your BYOK settings are kept.
+        <p className="text-sm leading-relaxed text-ash-300">
+          This clears the saved blueprint and audit log from this browser and reloads InvoiceFlow. Your BYOK settings stay.
         </p>
       </Modal>
       <Toasts />

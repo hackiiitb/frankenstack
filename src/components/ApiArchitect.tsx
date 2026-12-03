@@ -3,6 +3,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRight,
+  Check,
+  X,
   Bot,
   Cpu,
   Database,
@@ -142,7 +144,7 @@ function NodeCard({ node, selected, onSelect }: { node: FlowNode; selected: bool
       onClick={onSelect}
       className={cn(
         "relative w-full min-w-[150px] rounded-md border bg-zinc-950 px-3 py-2.5 text-left transition-colors",
-        selected ? "border-lime-400/50 shadow-stitch" : "border-zinc-800 hover:border-zinc-600",
+        selected ? "border-lime-400/50" : "border-zinc-800 hover:border-zinc-600",
       )}
     >
       <div className="flex items-center gap-2">
@@ -150,8 +152,8 @@ function NodeCard({ node, selected, onSelect }: { node: FlowNode; selected: bool
         <span className="truncate text-xs font-semibold text-zinc-100">{node.label}</span>
         <StatusDot tone={node.health} pulse={node.health === "bad"} className="ml-auto" />
       </div>
-      <p className="mt-1 truncate font-mono text-[10px] text-zinc-500">{node.sub}</p>
-      {node.issues.length > 0 && <p className={cn("mt-1 text-[10px]", TONE_TEXT[node.health === "neutral" ? "neutral" : node.health])}>{node.issues.length} issue{node.issues.length > 1 ? "s" : ""}</p>}
+      <p className="mt-1 truncate font-mono text-2xs text-zinc-500">{node.sub}</p>
+      {node.issues.length > 0 && <p className={cn("mt-1 text-2xs", TONE_TEXT[node.health === "neutral" ? "neutral" : node.health])}>{node.issues.length} issue{node.issues.length > 1 ? "s" : ""}</p>}
     </button>
   );
 }
@@ -259,7 +261,7 @@ function CorsEditor() {
       <p className="text-sm text-zinc-200">CORS allow-list</p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {origins.map((o) => (
-          <span key={o} className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[11px]", o === "*" ? "border-rose-500/40 bg-rose-500/10 text-rose-300" : "border-zinc-700 text-zinc-300")}>
+          <span key={o} className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-2xs", o === "*" ? "border-rose-500/40 bg-rose-500/10 text-rose-300" : "border-zinc-700 text-zinc-300")}>
             {o}
             <button
               type="button"
@@ -271,7 +273,7 @@ function CorsEditor() {
             </button>
           </span>
         ))}
-        {origins.length === 0 && <span className="text-[11px] text-zinc-500">No cross-origin access (same-origin only)</span>}
+        {origins.length === 0 && <span className="text-2xs text-zinc-500">No cross-origin access (same-origin only)</span>}
       </div>
       <div className="mt-2 flex gap-2">
         <input
@@ -394,7 +396,7 @@ function GlobalControls() {
 /* ------------------------------------------------------------------ */
 
 function FlagButton({ on, label, onClick, disabled, badWhenOff = true }: { on: boolean; label: string; onClick: () => void; disabled?: boolean; badWhenOff?: boolean }) {
-  if (disabled) return <span className="text-center text-[10px] text-zinc-700">-</span>;
+  if (disabled) return <span className="text-center text-2xs text-zinc-700">-</span>;
   return (
     <button
       type="button"
@@ -410,7 +412,7 @@ function FlagButton({ on, label, onClick, disabled, badWhenOff = true }: { on: b
         on ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : badWhenOff ? "border-rose-500/30 bg-rose-500/10 text-rose-300" : "border-zinc-700 text-zinc-500",
       )}
     >
-      {on ? "✓" : "✗"}
+      {on ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
     </button>
   );
 }
@@ -428,7 +430,7 @@ function ResourceTable({ selectedId, onSelect }: { selectedId: string; onSelect:
   return (
     <div className="code-scroll overflow-x-auto">
       <table className="w-full min-w-[640px] text-left text-xs">
-        <thead className="text-[10px] uppercase tracking-wider text-zinc-500">
+        <thead className="text-2xs font-medium text-zinc-500">
           <tr className="border-b border-zinc-800">
             <th className="py-2 pr-2 font-medium">Route</th>
             <th className="px-2 py-2 font-medium">Methods</th>
@@ -505,7 +507,7 @@ function CodeInspector({ resource }: { resource: ApiResource | undefined }) {
         key={path}
         type="button"
         onClick={() => setChosen(path)}
-        className={cn("flex w-full items-center gap-1.5 truncate rounded px-2 py-1 text-left font-mono text-[11px]", active === path ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200")}
+        className={cn("flex w-full items-center gap-1.5 truncate rounded px-2 py-1 text-left font-mono text-2xs", active === path ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200")}
         title={path}
       >
         <FileCode2 className="h-3 w-3 shrink-0 text-zinc-500" />
@@ -517,14 +519,14 @@ function CodeInspector({ resource }: { resource: ApiResource | undefined }) {
     <div className="grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)]">
       <div className="space-y-3 rounded-md border border-zinc-800 bg-zinc-950 p-2">
         <div>
-          <p className="px-2 pb-1 text-[10px] uppercase tracking-wider text-zinc-500">{resource ? resource.path : "Route"}</p>
+          <p className="px-2 pb-1 text-2xs font-medium text-zinc-500">{resource ? resource.path : "Route"}</p>
           {routeFiles.map(item)}
         </div>
         <div>
-          <p className="px-2 pb-1 text-[10px] uppercase tracking-wider text-zinc-500">Shared</p>
+          <p className="px-2 pb-1 text-2xs font-medium text-zinc-500">Shared</p>
           {SHARED_FILES.map(item)}
         </div>
-        <p className="px-2 text-[10px] text-zinc-600">{blueprint.api.resources.length * 2 + SHARED_FILES.length}+ generated files</p>
+        <p className="px-2 text-2xs text-zinc-600">{blueprint.api.resources.length * 2 + SHARED_FILES.length}+ generated files</p>
       </div>
       {file ? <CodeBlock code={file.content} path={file.path} language={file.language} maxHeight={520} /> : <p className="text-sm text-zinc-500">Select a file.</p>}
     </div>
@@ -545,7 +547,7 @@ export function ApiArchitect({ onNavigate }: { onNavigate: (key: OrganKey) => vo
   return (
     <div className="space-y-6">
       <OrganHeader
-        kicker="Organ 2 · API / Backend · 20%"
+        meta="API / Backend · 20% of readiness"
         title="Backend & API Architect"
         description="Next.js App Router handlers, Zod schemas, auth, RBAC and rate-limit middleware are generated for every entity. Flip a switch and the code below is regenerated."
         score={category?.score}

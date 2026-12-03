@@ -43,6 +43,16 @@ npx tsx scripts/export-terraform.ts /tmp/fs-tf         # write main.tf variants 
 
 Every exported starter variant has been verified to pass `tsc`, ESLint (zero warnings), its vitest suite and `next build`. Every generated `main.tf` passes `terraform fmt -check` and `terraform validate`.
 
+Browser checks (uses your installed Google Chrome; start the app with `npm start -- -p 3123` first):
+
+```bash
+node scripts/e2e/flow.mjs      # NO-GO → GO through every organ, audit tamper check, zip export
+node scripts/e2e/mobile.mjs    # every organ fits a 390px phone screen
+node scripts/e2e/shots.mjs     # screenshots of every organ to /tmp/frankenstack-shots
+```
+
+The visual system is documented in [DESIGN.md](DESIGN.md).
+
 ## Deploy to Vercel
 
 No environment variables are required.

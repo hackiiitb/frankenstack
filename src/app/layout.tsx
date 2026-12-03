@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { BlueprintProvider } from "@/context/BlueprintContext";
+import "@fontsource-variable/instrument-sans";
+import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07090c",
+  themeColor: "#110f0d",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -20,7 +22,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-screen font-sans antialiased">
+      <body className="min-h-screen bg-ash-950 font-sans text-ash-100 antialiased">
         <BlueprintProvider>{children}</BlueprintProvider>
       </body>
     </html>

@@ -43,11 +43,10 @@ function ReadinessBrief({ onNavigate }: { onNavigate: (k: OrganKey) => void }) {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <Panel title="Production Readiness & Deployment Confidence" icon={<Gauge className="h-4 w-4" />}>
-        <div className="flex flex-wrap items-center gap-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
           <ScoreRing score={readiness.overall} size={128} strokeWidth={9} label="readiness" />
           <div className="min-w-0 flex-1">
-            <p className={cn("font-mono text-xs uppercase tracking-[0.2em]", TONE_TEXT[v.tone])}>{v.label}</p>
-            <p className="mt-1 text-lg font-semibold text-zinc-50">{readiness.overall}/100</p>
+            <p className={cn("text-sm font-semibold", TONE_TEXT[v.tone])}>{v.label}</p>
             <p className="mt-1 text-sm text-zinc-400">{v.blurb}</p>
           </div>
         </div>
@@ -58,16 +57,16 @@ function ReadinessBrief({ onNavigate }: { onNavigate: (k: OrganKey) => void }) {
               <div key={c.key} className="rounded-md border border-zinc-800 bg-zinc-950">
                 <button type="button" onClick={() => setOpen(open === c.key ? null : c.key)} className="flex w-full items-center gap-3 px-3 py-2 text-left" aria-expanded={open === c.key}>
                   <span className="w-28 shrink-0 text-xs text-zinc-300">{c.label}</span>
-                  <span className="w-9 shrink-0 font-mono text-[10px] text-zinc-500">{Math.round(c.weight * 100)}%</span>
+                  <span className="w-9 shrink-0 text-2xs tabular-nums text-zinc-500">{Math.round(c.weight * 100)}%</span>
                   <ProgressBar value={c.score} className="flex-1" />
-                  <span className={cn("w-8 text-right font-mono text-xs tabular-nums", TONE_TEXT[scoreTone(c.score)])}>{c.score}</span>
-                  <span className="w-12 text-right font-mono text-[10px] text-zinc-500">+{contribution}</span>
+                  <span className={cn("w-8 text-right text-xs tabular-nums", TONE_TEXT[scoreTone(c.score)])}>{c.score}</span>
+                  <span className="w-12 text-right text-2xs tabular-nums text-zinc-500">+{contribution}</span>
                 </button>
                 {open === c.key && (
                   <div className="border-t border-zinc-800 px-3 py-2">
                     <ul className="space-y-1">
                       {c.checks.map((ch) => (
-                        <li key={ch.id} className="flex items-center gap-2 text-[11px]">
+                        <li key={ch.id} className="flex items-center gap-2 text-2xs">
                           {ch.value >= 1 ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <XCircle className={cn("h-3.5 w-3.5", ch.value > 0 ? "text-amber-400" : "text-rose-400")} />}
                           <span className="flex-1 text-zinc-300">{ch.label}</span>
                           <span className="font-mono text-zinc-500">{ch.detail}</span>
@@ -91,7 +90,7 @@ function ReadinessBrief({ onNavigate }: { onNavigate: (k: OrganKey) => void }) {
         <div className={cn("rounded-md border p-3 text-sm font-medium", v.tone === "good" ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-200" : v.tone === "warn" ? "border-amber-500/30 bg-amber-500/5 text-amber-200" : "border-rose-500/30 bg-rose-500/5 text-rose-200")}>{readiness.headline}</div>
         <div className="mt-4 space-y-4 text-xs">
           <section>
-            <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-rose-300">Blockers ({readiness.blockers.length})</p>
+            <p className="mb-1.5 text-xs font-medium text-rose-300">Blockers ({readiness.blockers.length})</p>
             {readiness.blockers.length ? (
               <ul className="space-y-1">
                 {readiness.blockers.map((b) => (
@@ -106,7 +105,7 @@ function ReadinessBrief({ onNavigate }: { onNavigate: (k: OrganKey) => void }) {
             )}
           </section>
           <section>
-            <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">Risks ({readiness.risks.length})</p>
+            <p className="mb-1.5 text-xs font-medium text-amber-300">Risks ({readiness.risks.length})</p>
             {readiness.risks.length ? (
               <ul className="space-y-1">
                 {readiness.risks.map((r) => (
@@ -121,7 +120,7 @@ function ReadinessBrief({ onNavigate }: { onNavigate: (k: OrganKey) => void }) {
             )}
           </section>
           <section>
-            <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-emerald-300">Strengths ({readiness.strengths.length})</p>
+            <p className="mb-1.5 text-xs font-medium text-emerald-300">Strengths ({readiness.strengths.length})</p>
             {readiness.strengths.length ? (
               <ul className="space-y-1">
                 {readiness.strengths.map((s) => (
@@ -189,7 +188,7 @@ function InfraPanel() {
         <div className="space-y-3">
           <p className="text-xs text-zinc-500">AWS is off in the stack, so the target is Vercel and the export contains vercel.json instead of Terraform. Turn AWS on in the Idea Workbench to generate main.tf.</p>
           <label className="block space-y-1">
-            <span className="text-[11px] text-zinc-500">Database size</span>
+            <span className="text-2xs text-zinc-500">Database size</span>
             <select value={d.dbInstance} onChange={(e) => set({ dbInstance: e.target.value as DbInstanceClass }, "Changed database size", e.target.value)} className={inputClass}>
               {(["db.t4g.micro", "db.t4g.small", "db.t4g.medium", "db.r6g.large"] as DbInstanceClass[]).map((c) => (
                 <option key={c} value={c}>
@@ -208,7 +207,7 @@ function InfraPanel() {
     <Panel title="AWS infrastructure" icon={<Server className="h-4 w-4" />} subtitle="Regenerates terraform/main.tf">
       <div className="space-y-3">
         <label className="block space-y-1">
-          <span className="text-[11px] text-zinc-500">Region</span>
+          <span className="text-2xs text-zinc-500">Region</span>
           <select value={d.region} onChange={(e) => set({ region: e.target.value as AwsRegion }, "Changed AWS region", e.target.value)} className={inputClass}>
             {(Object.keys(REGION_LABELS) as AwsRegion[]).map((r) => (
               <option key={r} value={r}>
@@ -231,7 +230,7 @@ function InfraPanel() {
           />
         </div>
         <label className="block space-y-1">
-          <span className="text-[11px] text-zinc-500">RDS instance</span>
+          <span className="text-2xs text-zinc-500">RDS instance</span>
           <select value={d.dbInstance} onChange={(e) => set({ dbInstance: e.target.value as DbInstanceClass }, "Changed RDS instance", e.target.value)} className={cn(inputClass, "font-mono")}>
             {(["db.t4g.micro", "db.t4g.small", "db.t4g.medium", "db.r6g.large"] as DbInstanceClass[]).map((c) => (
               <option key={c} value={c}>
@@ -323,7 +322,7 @@ function FinOpsPanel() {
               <span className="font-mono text-zinc-100">{traffic}M req/mo</span>
             </div>
             <input type="range" min={0} max={100} value={toPos(traffic)} onChange={(e) => setTraffic(toTraffic(Number(e.target.value)))} onPointerUp={commitTraffic} onKeyUp={commitTraffic} onBlur={commitTraffic} className="mt-1 w-full" aria-label="Monthly requests" />
-            <p className="mt-1 font-mono text-[10px] text-zinc-500">
+            <p className="mt-1 text-2xs tabular-nums text-zinc-500">
               avg {preview.avgRps} rps · peak {preview.peakRps} rps{preview.target === "aws" ? ` · ${preview.computeUnits} app task${preview.computeUnits === 1 ? "" : "s"}` : ""} · {preview.storageGb} GB storage · {formatNumber(preview.egressGb)} GB egress
             </p>
           </div>
@@ -360,22 +359,22 @@ function FinOpsPanel() {
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-md border border-zinc-800 bg-zinc-950 p-3">
-              <p className="text-[10px] uppercase tracking-wider text-zinc-500">Monthly total</p>
+              <p className="text-2xs font-medium text-zinc-500">Monthly total</p>
               <p className="mt-1 font-mono text-xl font-semibold text-zinc-50">{formatUsd(preview.totalMonthly)}</p>
-              <p className="font-mono text-[10px] text-zinc-500">{formatUsd(preview.totalMonthly * 12)}/yr</p>
+              <p className="text-2xs tabular-nums text-zinc-500">{formatUsd(preview.totalMonthly * 12)}/yr</p>
             </div>
             <div className="rounded-md border border-zinc-800 bg-zinc-950 p-3">
-              <p className="text-[10px] uppercase tracking-wider text-zinc-500">Idle waste</p>
+              <p className="text-2xs font-medium text-zinc-500">Idle waste</p>
               <p className={cn("mt-1 font-mono text-xl font-semibold", d.idleAutoStop ? "text-zinc-500 line-through" : preview.idleWasteMonthly > 0 ? "text-amber-400" : "text-zinc-500")}>{formatUsd(preview.idleWasteMonthly)}</p>
-              <p className="font-mono text-[10px] text-zinc-500">staging off-hours</p>
+              <p className="text-2xs text-zinc-500">staging off-hours</p>
             </div>
             <div className="rounded-md border border-zinc-800 bg-zinc-950 p-3">
-              <p className="text-[10px] uppercase tracking-wider text-zinc-500">Guard saves</p>
+              <p className="text-2xs font-medium text-zinc-500">Guard saves</p>
               <p className={cn("mt-1 flex items-center gap-1 font-mono text-xl font-semibold", preview.idleSavingsMonthly > 0 ? "text-emerald-400" : "text-zinc-500")}>
                 <TrendingDown className="h-4 w-4" />
                 {formatUsd(preview.idleSavingsMonthly)}
               </p>
-              <p className="font-mono text-[10px] text-zinc-500">{formatUsd(preview.idleSavingsMonthly * 12)}/yr</p>
+              <p className="text-2xs tabular-nums text-zinc-500">{formatUsd(preview.idleSavingsMonthly * 12)}/yr</p>
             </div>
           </div>
 
@@ -395,7 +394,7 @@ function FinOpsPanel() {
 
           <ul className="space-y-1.5">
             {preview.lineItems.map((item) => (
-              <li key={item.id} className="text-[11px]">
+              <li key={item.id} className="text-2xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5 text-zinc-300">
                     <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: CATEGORY_COLOR[item.category] }} />
@@ -408,7 +407,7 @@ function FinOpsPanel() {
                   <div className="h-1 flex-1 overflow-hidden rounded-full bg-zinc-900">
                     <div className="h-full rounded-full transition-all duration-500" style={{ width: `${(item.monthlyUsd / max) * 100}%`, background: CATEGORY_COLOR[item.category] }} />
                   </div>
-                  <span className="w-48 truncate text-right font-mono text-[10px] text-zinc-600" title={item.detail}>
+                  <span className="w-48 truncate text-right font-mono text-2xs text-zinc-600" title={item.detail}>
                     {item.detail}
                   </span>
                 </div>
@@ -418,11 +417,11 @@ function FinOpsPanel() {
 
           {preview.recommendations.length > 0 && (
             <div className="rounded-md border border-amber-500/20 bg-amber-500/5 p-3">
-              <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">Recommendations</p>
-              <ul className="space-y-1">
+              <p className="mb-1.5 text-xs font-medium text-amber-300">Recommendations</p>
+              <ul className="list-disc space-y-1 pl-4 marker:text-amber-400">
                 {preview.recommendations.map((r) => (
-                  <li key={r} className="text-[11px] text-zinc-300">
-                    • {r}
+                  <li key={r} className="text-xs leading-relaxed text-zinc-300">
+                    {r}
                   </li>
                 ))}
               </ul>
@@ -451,7 +450,7 @@ function ConfigsPanel() {
     <Panel title="Generated production configs" icon={<FileCode2 className="h-4 w-4" />}>
       <div className="mb-3 flex flex-wrap gap-1.5">
         {available.map((f) => (
-          <button key={f.path} type="button" onClick={() => setPath(f.path)} className={cn("rounded border px-2 py-1 font-mono text-[11px]", file?.path === f.path ? "border-lime-400/40 bg-lime-400/10 text-lime-200" : "border-zinc-800 text-zinc-400 hover:text-zinc-200")}>
+          <button key={f.path} type="button" onClick={() => setPath(f.path)} className={cn("rounded border px-2 py-1 font-mono text-2xs", file?.path === f.path ? "border-lime-400/40 bg-lime-400/10 text-lime-200" : "border-zinc-800 text-zinc-400 hover:text-zinc-200")}>
             {f.path}
           </button>
         ))}
@@ -497,7 +496,7 @@ function ExportPanel() {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download production starter
           </Button>
           {last && (
-            <p className="mt-2 text-center font-mono text-[10px] text-zinc-500">
+            <p className="mt-2 text-center font-mono text-2xs text-zinc-500">
               last export: {last.count} files, {(last.bytes / 1024).toFixed(1)} KB compressed
             </p>
           )}
@@ -505,13 +504,13 @@ function ExportPanel() {
         <div className="code-scroll max-h-[360px] space-y-3 overflow-y-auto">
           {groups.map(([organ, paths]) => (
             <div key={organ}>
-              <p className="mb-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+              <p className="mb-1 flex items-center justify-between text-xs font-medium text-zinc-500">
                 <span>{ORGAN_LABEL[organ]}</span>
                 <span>{paths.length}</span>
               </p>
               <ul>
                 {paths.map((p) => (
-                  <li key={p} className="truncate font-mono text-[11px] text-zinc-400" title={p}>
+                  <li key={p} className="truncate font-mono text-2xs text-zinc-400" title={p}>
                     {p}
                   </li>
                 ))}
@@ -534,7 +533,7 @@ export function DevOpsFinOps({ onNavigate }: { onNavigate: (key: OrganKey) => vo
   return (
     <div className="space-y-6">
       <OrganHeader
-        kicker="Organ 5 · DevOps / FinOps · 15%"
+        meta="DevOps / FinOps · 15% of readiness"
         title="DevOps, FinOps & Launchpad"
         description="The weighted readiness score and Go/No-Go brief, generated Docker, CI and Terraform configs with a FinOps idle-resource guard, and a one-click .zip of everything."
         score={category?.score}

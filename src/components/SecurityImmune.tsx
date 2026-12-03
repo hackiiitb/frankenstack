@@ -50,7 +50,7 @@ function PatchPreview({ finding }: { finding: SecurityFinding }) {
   if (!diff) return <p className="text-xs text-zinc-500">No file preview for this finding.</p>;
   return (
     <div className="overflow-hidden rounded-md border border-zinc-800 bg-zinc-950">
-      <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/70 px-3 py-1.5 font-mono text-[11px]">
+      <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/70 px-3 py-1.5 font-mono text-2xs">
         <span className="truncate text-zinc-400">{diff.path}</span>
         <span>
           <span className="text-emerald-400">+{diff.added}</span> <span className="text-rose-400">−{diff.removed}</span>
@@ -85,12 +85,12 @@ function FindingCard({ finding }: { finding: SecurityFinding }) {
   return (
     <li className={cn("rounded-md border bg-zinc-950", finding.severity === "critical" ? "border-rose-500/40" : "border-zinc-800")}>
       <div className="flex flex-wrap items-start gap-3 p-3">
-        <Badge tone={tone} className="mt-0.5 uppercase">
+        <Badge tone={tone} className="mt-0.5 capitalize">
           {finding.severity}
         </Badge>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-zinc-100">{finding.title}</p>
-          <p className="mt-0.5 font-mono text-[11px] text-sky-300">{finding.target}</p>
+          <p className="mt-0.5 font-mono text-2xs text-sky-300">{finding.target}</p>
           <p className="mt-2 text-xs leading-relaxed text-zinc-400">{finding.explanation}</p>
           <p className="mt-1.5 text-xs text-zinc-500">
             <span className="text-rose-300/90">Impact:</span> {finding.impact}
@@ -98,7 +98,7 @@ function FindingCard({ finding }: { finding: SecurityFinding }) {
           <p className="mt-0.5 text-xs text-zinc-500">
             <span className="text-emerald-300/90">Fix:</span> {finding.remediation}
           </p>
-          <p className="mt-1.5 font-mono text-[10px] text-zinc-600">{finding.reference}</p>
+          <p className="mt-1.5 font-mono text-2xs text-zinc-600">{finding.reference}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <Button size="sm" variant="primary" onClick={() => patchFinding(finding.id)}>
@@ -111,7 +111,7 @@ function FindingCard({ finding }: { finding: SecurityFinding }) {
       </div>
       {open && (
         <div className="border-t border-zinc-800 p-3">
-          <p className="mb-2 text-[11px] text-zinc-500">{describePatch(finding)}. The diff below is computed by regenerating the file from the patched blueprint.</p>
+          <p className="mb-2 text-2xs text-zinc-500">{describePatch(finding)}. The diff below is computed by regenerating the file from the patched blueprint.</p>
           <PatchPreview finding={finding} />
         </div>
       )}
@@ -184,7 +184,7 @@ function AuditLog() {
                 <XCircle className="h-4 w-4" /> Tampering detected at entry #{verification.brokenIndex}. Every later entry is now untrusted.
               </p>
               {broken && (
-                <div className="grid gap-1 font-mono text-[11px] sm:grid-cols-2">
+                <div className="grid gap-1 font-mono text-2xs sm:grid-cols-2">
                   <span className="text-zinc-400">
                     stored&nbsp;&nbsp;&nbsp;&nbsp; <span className="text-zinc-200">{shortDigest(broken.storedHash)}</span>
                   </span>
@@ -202,7 +202,7 @@ function AuditLog() {
       ) : (
         <div className="code-scroll max-h-[480px] overflow-auto">
           <table className="w-full min-w-[760px] text-left text-xs">
-            <thead className="sticky top-0 bg-zinc-900 text-[10px] uppercase tracking-wider text-zinc-500">
+            <thead className="sticky top-0 bg-zinc-900 text-2xs font-medium text-zinc-500">
               <tr className="border-b border-zinc-800">
                 <th className="py-2 pr-2 font-medium">#</th>
                 <th className="px-2 py-2 font-medium">Time</th>
@@ -226,15 +226,15 @@ function AuditLog() {
                         <Badge tone={CATEGORY_TONE[e.category]}>{e.category}</Badge>
                         <span className="text-zinc-200">{e.action}</span>
                       </div>
-                      <p className={cn("mt-0.5 max-w-[420px] text-[11px]", e.detail.includes("[silently edited") ? "text-amber-300" : "text-zinc-500")}>{e.detail}</p>
+                      <p className={cn("mt-0.5 max-w-[420px] text-2xs", e.detail.includes("[silently edited") ? "text-amber-300" : "text-zinc-500")}>{e.detail}</p>
                     </td>
-                    <td className="px-2 py-2 font-mono text-[10px] text-zinc-600">
+                    <td className="px-2 py-2 font-mono text-2xs text-zinc-600">
                       <span className="inline-flex items-center gap-1">
                         <Link2 className="h-3 w-3" />
                         {e.prevHash === GENESIS_HASH ? "genesis" : shortDigest(e.prevHash)}
                       </span>
                     </td>
-                    <td className="px-2 py-2 font-mono text-[10px] text-zinc-400" title={e.hash}>
+                    <td className="px-2 py-2 font-mono text-2xs text-zinc-400" title={e.hash}>
                       {shortDigest(e.hash)}
                     </td>
                     <td className="py-2 pl-2 text-right">
@@ -255,7 +255,7 @@ function AuditLog() {
           </table>
         </div>
       )}
-      <p className="mt-3 text-[11px] text-zinc-500">
+      <p className="mt-3 text-2xs text-zinc-500">
         hash<sub>n</sub> = SHA-256(index | timestamp | category | action | detail | SHA-256(blueprint) | hash<sub>n−1</sub>). Simulate Tamper edits one stored entry without re-hashing it, the way someone editing the log directly would. Verify Chain recomputes every hash and points to the first one that no longer matches.
       </p>
     </Panel>
@@ -275,7 +275,7 @@ export function SecurityImmune() {
   return (
     <div className="space-y-6">
       <OrganHeader
-        kicker="Organ 4 · Security · 30%"
+        meta="Security · 30% of readiness"
         title="Deterministic Security Immune System"
         description="Eight rule-based checks run on every change. Each finding names the exact file or table, explains the risk in plain English, and can be auto-patched in the live blueprint."
         score={category?.score}
@@ -295,15 +295,15 @@ export function SecurityImmune() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {SEVERITY_ORDER.map((s) => (
           <div key={s} className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3">
-            <p className="text-[10px] uppercase tracking-wider text-zinc-500">{s}</p>
-            <p className={cn("mt-1 font-mono text-2xl font-semibold tabular-nums", security.counts[s] > 0 ? (s === "critical" || s === "high" ? "text-rose-400" : s === "medium" ? "text-amber-400" : "text-sky-400") : "text-zinc-600")}>{security.counts[s]}</p>
+            <p className="text-2xs font-medium text-zinc-500">{s}</p>
+            <p className={cn("mt-1 text-2xl font-semibold tabular-nums", security.counts[s] > 0 ? (s === "critical" || s === "high" ? "text-rose-400" : s === "medium" ? "text-amber-400" : "text-sky-400") : "text-zinc-600")}>{security.counts[s]}</p>
           </div>
         ))}
       </div>
 
       <Panel title="Immune checks" icon={<ShieldAlert className="h-4 w-4" />} subtitle="Click a check to filter findings" actions={filter && <Button size="sm" variant="ghost" onClick={() => setFilter(null)}>Clear filter</Button>}>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {security.checks.map((c, i) => (
+          {security.checks.map((c) => (
             <button
               key={c.id}
               type="button"
@@ -311,16 +311,15 @@ export function SecurityImmune() {
               disabled={c.passed}
               className={cn(
                 "rounded-md border p-3 text-left transition-colors disabled:cursor-default",
-                filter === c.id ? "border-lime-400/50 bg-lime-400/5" : c.passed ? "border-emerald-500/20 bg-emerald-500/[0.03]" : "border-rose-500/30 bg-rose-500/5 hover:border-rose-500/50",
+                filter === c.id ? "border-lime-400/50 bg-lime-400/5" : c.passed ? "border-zinc-800 bg-zinc-950" : "border-rose-500/30 bg-zinc-950 hover:border-rose-400/60",
               )}
             >
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[10px] text-zinc-600">{String(i + 1).padStart(2, "0")}</span>
                 {c.passed ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <XCircle className="h-4 w-4 text-rose-400" />}
-                <span className="ml-auto font-mono text-xs text-zinc-400">{c.passed ? "pass" : `${c.findingCount} open`}</span>
+                <span className="ml-auto text-xs tabular-nums text-zinc-400">{c.passed ? "pass" : `${c.findingCount} open`}</span>
               </div>
               <p className="mt-2 text-xs font-medium text-zinc-100">{c.title}</p>
-              <p className="mt-1 text-[11px] leading-snug text-zinc-500">{c.description}</p>
+              <p className="mt-1 text-2xs leading-snug text-zinc-500">{c.description}</p>
             </button>
           ))}
         </div>

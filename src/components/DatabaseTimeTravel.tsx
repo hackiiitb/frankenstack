@@ -56,30 +56,30 @@ function SchemaCard({ table }: { table: Table }) {
             <Table2 className="h-3.5 w-3.5 text-zinc-500" />
             {table.name}
           </p>
-          <p className="mt-0.5 truncate text-[11px] text-zinc-500" title={table.description}>
+          <p className="mt-0.5 truncate text-2xs text-zinc-500" title={table.description}>
             {table.description}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Badge tone={SENSITIVITY_TONE[table.sensitivity]}>{table.sensitivity.toUpperCase()}</Badge>
-          <span className="font-mono text-[10px] text-zinc-500">{formatCompact(table.estimatedRows)} rows</span>
+          <span className="font-mono text-2xs text-zinc-500">{formatCompact(table.estimatedRows)} rows</span>
         </div>
       </div>
       <ul className="code-scroll max-h-56 flex-1 overflow-y-auto px-3 py-2">
         {table.columns.map((c) => (
-          <li key={c.name} className="flex items-center gap-2 py-0.5 font-mono text-[11px]">
+          <li key={c.name} className="flex items-center gap-2 py-0.5 font-mono text-2xs">
             <span className="w-3 shrink-0">
               {c.primaryKey ? <KeyRound className="h-3 w-3 text-amber-300" /> : c.references ? <Link2 className={cn("h-3 w-3", fkIndexed(c.name) ? "text-sky-400" : "text-rose-400")} /> : null}
             </span>
             <span className={cn("truncate", c.sensitive ? "text-rose-200" : "text-zinc-200")}>{c.name}</span>
             <span className="text-zinc-500">{c.type}</span>
-            <span className="ml-auto flex shrink-0 items-center gap-1 text-[9px] uppercase">
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-2xs">
               {!c.nullable && !c.primaryKey && <span className="text-zinc-500">nn</span>}
-              {c.unique && <span className="text-violet-300">uq</span>}
+              {c.unique && <span className="text-sky-300">uq</span>}
               {c.sensitive && <span className="text-rose-300">pii</span>}
               {c.references && (
                 <span className={fkIndexed(c.name) ? "text-sky-400" : "text-rose-400"} title={fkIndexed(c.name) ? "Indexed foreign key" : "Foreign key without index"}>
-                  →{c.references.table.replace(/^auth\./, "auth.")}
+                  {c.references.table.replace(/^auth\./, "auth.")}
                 </span>
               )}
             </span>
@@ -88,7 +88,7 @@ function SchemaCard({ table }: { table: Table }) {
       </ul>
       {table.indexes.length > 0 && (
         <div className="border-t border-zinc-800 px-3 py-1.5">
-          <p className="truncate font-mono text-[10px] text-zinc-500" title={table.indexes.map((i) => i.name).join(", ")}>
+          <p className="truncate font-mono text-2xs text-zinc-500" title={table.indexes.map((i) => i.name).join(", ")}>
             idx: {table.indexes.map((i) => `(${i.columns.join(",")})`).join(" ")}
           </p>
         </div>
@@ -205,7 +205,7 @@ function AddTablePanel() {
         <div className="space-y-3">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="table_name (plural, snake_case)" className={cn(inputClass, "font-mono")} />
           <label className="block">
-            <span className="text-[11px] text-zinc-500">One field per line: name:type[:pii]. Types: {COLUMN_TYPES.join(", ")}</span>
+            <span className="text-2xs text-zinc-500">One field per line: name:type[:pii]. Types: {COLUMN_TYPES.join(", ")}</span>
             <textarea value={fieldsText} onChange={(e) => setFieldsText(e.target.value)} rows={4} className={cn(inputClass, "mt-1 font-mono text-xs")} />
           </label>
         </div>
@@ -274,7 +274,7 @@ function SimulationResult({ sim }: { sim: MigrationSimulation }) {
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2">
-            <dt className="text-[10px] uppercase tracking-wider text-zinc-500">{s.label}</dt>
+            <dt className="text-2xs font-medium text-zinc-500">{s.label}</dt>
             <dd className="mt-0.5 truncate font-mono text-xs font-semibold text-zinc-100" title={s.value}>
               {s.value}
             </dd>
@@ -290,11 +290,11 @@ function SimulationResult({ sim }: { sim: MigrationSimulation }) {
         ))}
       </ul>
       <div>
-        <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-rose-300/80">Proposed (naive) SQL</p>
+        <p className="mb-1.5 text-xs font-medium text-rose-300/80">Proposed (naive) SQL</p>
         <CodeBlock code={sim.naiveSql} language="sql" maxHeight={120} downloadable={false} />
       </div>
       <div>
-        <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-emerald-300/80">
+        <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-300/80">
           <Wand2 className="h-3 w-3" /> Safe zero-downtime rewrite · {sim.safeSteps.length} step{sim.safeSteps.length > 1 ? "s" : ""}
         </p>
         <ol className="space-y-3">
@@ -304,7 +304,7 @@ function SimulationResult({ sim }: { sim: MigrationSimulation }) {
                 <span className="mr-1.5 font-mono text-emerald-400">{i + 1}.</span>
                 {step.title}
               </p>
-              <p className="mb-2 mt-0.5 text-[11px] text-zinc-500">{step.note}</p>
+              <p className="mb-2 mt-0.5 text-2xs text-zinc-500">{step.note}</p>
               <CodeBlock code={step.sql} language="sql" maxHeight={180} downloadable={false} />
             </li>
           ))}
@@ -378,18 +378,18 @@ function TimeTravelSimulator({ focusId }: { focusId: string | null }) {
         <div className="space-y-3">
           <div className="flex flex-wrap gap-1.5">
             {(["add_column_not_null_no_default", "drop_column", "create_index_concurrently"] as MigrationKind[]).map((k) => (
-              <button key={k} type="button" onClick={() => scenario(k)} className="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-400 hover:border-zinc-600 hover:text-zinc-200">
+              <button key={k} type="button" onClick={() => scenario(k)} className="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-2xs text-zinc-400 hover:border-zinc-600 hover:text-zinc-200">
                 {getKindSpec(k).label}
               </button>
             ))}
           </div>
           {focused && (
-            <div className="flex items-center justify-between rounded-md border border-sky-500/30 bg-sky-500/5 px-2.5 py-1.5 text-[11px] text-sky-300">
+            <div className="flex items-center justify-between rounded-md border border-sky-500/30 bg-sky-500/5 px-2.5 py-1.5 text-2xs text-sky-300">
               Inspecting queued: {focused.label}
             </div>
           )}
           <label className="block space-y-1">
-            <span className="text-[11px] text-zinc-500">Operation</span>
+            <span className="text-2xs text-zinc-500">Operation</span>
             <select value={draft.kind} onChange={(e) => changeKind(e.target.value as MigrationKind)} className={inputClass}>
               {MIGRATION_KINDS.map((k) => (
                 <option key={k.kind} value={k.kind}>
@@ -397,10 +397,10 @@ function TimeTravelSimulator({ focusId }: { focusId: string | null }) {
                 </option>
               ))}
             </select>
-            <span className="block text-[11px] text-zinc-500">{spec.description}</span>
+            <span className="block text-2xs text-zinc-500">{spec.description}</span>
           </label>
           <label className="block space-y-1">
-            <span className="text-[11px] text-zinc-500">Table</span>
+            <span className="text-2xs text-zinc-500">Table</span>
             <select value={draft.table} onChange={(e) => changeTable(e.target.value)} className={cn(inputClass, "font-mono")}>
               {tables.map((t) => (
                 <option key={t.name} value={t.name}>
@@ -411,13 +411,13 @@ function TimeTravelSimulator({ focusId }: { focusId: string | null }) {
           </label>
           {spec.fields.includes("newColumn") && (
             <label className="block space-y-1">
-              <span className="text-[11px] text-zinc-500">New column</span>
+              <span className="text-2xs text-zinc-500">New column</span>
               <input value={draft.column} onChange={(e) => setDraft({ ...draft, column: e.target.value })} className={cn(inputClass, "font-mono")} />
             </label>
           )}
           {spec.fields.includes("existingColumn") && table && (
             <label className="block space-y-1">
-              <span className="text-[11px] text-zinc-500">Column</span>
+              <span className="text-2xs text-zinc-500">Column</span>
               <select value={draft.column} onChange={(e) => setDraft({ ...draft, column: e.target.value, ...(spec.fields.includes("newName") ? { newName: `${e.target.value}_v2` } : {}) })} className={cn(inputClass, "font-mono")}>
                 {table.columns.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -429,7 +429,7 @@ function TimeTravelSimulator({ focusId }: { focusId: string | null }) {
           )}
           {spec.fields.includes("type") && (
             <label className="block space-y-1">
-              <span className="text-[11px] text-zinc-500">{draft.kind === "change_column_type" ? "New type" : "Type"}</span>
+              <span className="text-2xs text-zinc-500">{draft.kind === "change_column_type" ? "New type" : "Type"}</span>
               <select value={draft.columnType} onChange={(e) => setDraft({ ...draft, columnType: e.target.value as ColumnType })} className={cn(inputClass, "font-mono")}>
                 {COLUMN_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -441,19 +441,19 @@ function TimeTravelSimulator({ focusId }: { focusId: string | null }) {
           )}
           {spec.fields.includes("default") && (
             <label className="block space-y-1">
-              <span className="text-[11px] text-zinc-500">Default expression</span>
+              <span className="text-2xs text-zinc-500">Default expression</span>
               <input value={draft.defaultValue ?? ""} onChange={(e) => setDraft({ ...draft, defaultValue: e.target.value })} className={cn(inputClass, "font-mono")} />
             </label>
           )}
           {spec.fields.includes("newName") && (
             <label className="block space-y-1">
-              <span className="text-[11px] text-zinc-500">New name</span>
+              <span className="text-2xs text-zinc-500">New name</span>
               <input value={draft.newName ?? ""} onChange={(e) => setDraft({ ...draft, newName: e.target.value })} className={cn(inputClass, "font-mono")} />
             </label>
           )}
           {spec.fields.includes("reference") && (
             <label className="block space-y-1">
-              <span className="text-[11px] text-zinc-500">References table</span>
+              <span className="text-2xs text-zinc-500">References table</span>
               <select value={draft.referencesTable ?? ""} onChange={(e) => setDraft({ ...draft, referencesTable: e.target.value })} className={cn(inputClass, "font-mono")}>
                 {tables
                   .filter((t) => t.name !== draft.table)
@@ -467,7 +467,7 @@ function TimeTravelSimulator({ focusId }: { focusId: string | null }) {
           )}
 
           <div className="rounded-md border border-dashed border-zinc-800 p-2.5">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-2xs">
               <span className="text-zinc-500">Snapshot rows (what-if)</span>
               <span className="font-mono text-zinc-200">{formatNumber(snapshotRows)}</span>
             </div>
@@ -484,14 +484,14 @@ function TimeTravelSimulator({ focusId }: { focusId: string | null }) {
               className="mt-1 w-full"
               aria-label="Snapshot row count"
             />
-            <div className="flex justify-between font-mono text-[9px] text-zinc-600">
+            <div className="flex justify-between font-mono text-2xs text-zinc-600">
               <span>0</span>
               <span>10K</span>
               <span>1M</span>
               <span>100M</span>
             </div>
             {rowsOverride !== null && (
-              <button type="button" onClick={() => setRowsOverride(null)} className="mt-1 text-[10px] text-lime-400 hover:underline">
+              <button type="button" onClick={() => setRowsOverride(null)} className="mt-1 text-2xs text-lime-400 hover:underline">
                 Reset to blueprint estimate
               </button>
             )}
@@ -525,7 +525,7 @@ function TimeTravelSimulator({ focusId }: { focusId: string | null }) {
         <div className="min-w-0">
           {sim ? (
             <>
-              <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-[11px] text-zinc-400">
+              <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-2xs text-zinc-400">
                 <span className="flex items-center gap-1.5 text-zinc-300">
                   <Clock className="h-3.5 w-3.5" /> snapshot public.{sim.snapshot.table}
                 </span>
@@ -533,7 +533,7 @@ function TimeTravelSimulator({ focusId }: { focusId: string | null }) {
                 <span>{sim.snapshot.sizeMb} MB</span>
                 <span>{sim.snapshot.writesPerSecond} writes/s</span>
                 <span>{sim.snapshot.readsPerSecond} reads/s</span>
-                {sim.snapshot.referencedBy.length > 0 && <span>← {sim.snapshot.referencedBy.join(", ")}</span>}
+                {sim.snapshot.referencedBy.length > 0 && <span>referenced by {sim.snapshot.referencedBy.join(", ")}</span>}
               </div>
               <SimulationResult key={`${sim.proposalId}:${ranAt}`} sim={sim} />
             </>
@@ -605,7 +605,7 @@ function MigrationTimeline({ focusId, onFocus }: { focusId: string | null; onFoc
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-zinc-100">{m.label}</p>
-                      <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                      <p className="mt-0.5 font-mono text-2xs text-zinc-500">
                         {m.status === "applied" ? `applied ${new Date(m.appliedAt ?? m.createdAt).toLocaleString()}` : `${formatNumber(sim.affectedRows)} rows · lock ${sim.lockMode}`}
                       </p>
                     </div>
@@ -638,7 +638,7 @@ function MigrationTimeline({ focusId, onFocus }: { focusId: string | null; onFoc
                       <Button size="sm" variant="ghost" onClick={() => discard(m)} aria-label="Discard migration">
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
-                      {blocked && <span className="text-[10px] text-rose-400">Blocked: would cause downtime</span>}
+                      {blocked && <span className="text-2xs text-rose-400">Blocked: would cause downtime</span>}
                     </div>
                   )}
                 </div>
@@ -670,7 +670,7 @@ export function DatabaseTimeTravel() {
   return (
     <div className="space-y-6">
       <OrganHeader
-        kicker="Organ 3 · DB Safety · 20%"
+        meta="DB Safety · 20% of readiness"
         title="Database & Migration Time-Traveler"
         description="Schema cards with per-table RLS, generated PostgreSQL DDL and policies, and a dry-run simulator that shows a migration's production impact before you ship it."
         score={category?.score}
@@ -727,7 +727,7 @@ export function DatabaseTimeTravel() {
               key={f.path}
               type="button"
               onClick={() => setSqlPath(f.path)}
-              className={cn("rounded border px-2 py-1 font-mono text-[11px]", activeSql?.path === f.path ? "border-lime-400/40 bg-lime-400/10 text-lime-200" : "border-zinc-800 text-zinc-400 hover:text-zinc-200")}
+              className={cn("max-w-full truncate rounded border px-2 py-1 font-mono text-2xs", activeSql?.path === f.path ? "border-lime-400/40 bg-lime-400/10 text-lime-200" : "border-zinc-800 text-zinc-400 hover:text-zinc-200")}
             >
               {f.path.split("/").pop()}
             </button>
